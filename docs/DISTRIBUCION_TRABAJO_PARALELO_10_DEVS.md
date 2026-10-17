@@ -251,3 +251,29 @@ Para que más de 10 desarrolladores trabajen en paralelo sobre la base de IFClit
    - Ninguna PR puede tocar archivos de otro módulo sin aprobación previa.
    - Todo commit debe pasar `npm run lint` y `npm run typecheck`.
    - Vercel generará una URL de vista previa automática (*Preview Deployment*) para cada Pull Request.
+
+---
+
+## 5. Estado de ejecución y bloqueos entre agentes
+
+> **Antes de tocar cualquier módulo, consulta y actualiza [`coordination/WORK_CLAIMS.md`](../coordination/WORK_CLAIMS.md).**
+> Índice de descubrimiento progresivo para IA: [`docs/AI_INDEX.md`](./AI_INDEX.md).
+> Ahí consta qué agente (Claude / Gemini) trabaja en qué ruta y la zona congelada del Spike.
+> Contratos implementados (Foundation): `src/domain/**` y `src/application/ports/**`. Specs: `specs/`.
+
+| Dev | Estado (2026-10-17) | Agente | Rutas / Notas |
+|---|---|---|---|
+| Spike Fase 0 | DONE (GO — 5/5 PASS) | Gemini (Spike Lead) | `spike/**`, `SPIKE_REPORT.md`, `fixtures/**`, configs raíz |
+| Foundation (contratos) | DONE | Claude | `src/domain/**`, `src/application/ports/**`, `src/app/` |
+| Dev 01 Parser & Store IFClite | DONE (8 tests integración) | Claude | `src/infrastructure/ifclite/parser/`, `src/infrastructure/ifclite/store/` |
+| **Dev 02 Renderer WebGPU & Diagnóstico** | **DONE (3 tests verdes)** | **Gemini** | `src/infrastructure/ifclite/renderer/`, `src/ui/viewer/`, `tests/unit/ifclite-renderer/` |
+| Dev 03 Planos 2D (`drawing-2d`) | DONE (7 tests reales) | Claude | `src/infrastructure/ifclite/drawing-2d/`, `tests/unit/ifclite-drawing/` |
+| Dev 04 Exportación DXF/SVG | DONE (8 tests verdes) | Claude | `src/infrastructure/export/`, `tests/unit/export/` |
+| **Dev 05 Sesiones / IndexedDB** | **DONE (7 tests verdes)** | **Gemini** | `src/infrastructure/storage/`, `tests/unit/storage/` |
+| **Dev 06 GIS 2D (Leaflet/WMS) + Cesium** | **DONE (4 tests verdes)** | **Gemini** | `src/infrastructure/gis-leaflet/`, `src/infrastructure/gis-cesium/`, `src/ui/map/`, `tests/unit/gis-leaflet/` |
+| Dev 07 Coordenadas / CRS (`proj4`) | DONE (5 tests verdes) | Claude | `src/infrastructure/coordinates-proj4/`, `tests/unit/coordinates/` |
+| Dev 08 Federación + `LoadQueue` | DONE (13 tests verdes) | Claude | `src/application/use-cases/federation/` |
+| Dev 09 Propiedades / Árbol | DONE (4 tests verdes) | Claude | `src/application/use-cases/properties/` |
+| **Dev 10 Paneles UI / Árbol / Inspector** | **DONE (3 tests verdes)** | **Gemini** | `src/ui/panels/`, `src/ui/components/`, `tests/unit/ui-panels/` |
+| **Dev 11 Herramientas / Corte 3D / Vista 2D** | **DONE (2 tests verdes)** | **Gemini** | `src/ui/viewer/tools/`, `src/ui/drawings/`, `tests/unit/ui-tools/` |
+| Dev 12 CI/CD & QA | DONE (CI workflow + `vercel.json`) | Claude / Spike | `.github/workflows/ci.yml`, `vercel.json` |

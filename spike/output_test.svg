@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     width="420mm"
+     height="297mm"
+     viewBox="0 0 420 297">
+  <rect width="100%" height="100%" fill="#FFFFFF"/>
+  <defs>
+    <pattern id="hatch-diagonal" patternUnits="userSpaceOnUse"
+                width="3" height="3" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="3" stroke="#000" stroke-width="0.15"/>
+    </pattern>
+    <pattern id="hatch-cross" patternUnits="userSpaceOnUse"
+                width="3" height="3">
+      <line x1="0" y1="0" x2="3" y2="3" stroke="#000" stroke-width="0.1"/>
+      <line x1="3" y1="0" x2="0" y2="3" stroke="#000" stroke-width="0.1"/>
+    </pattern>
+    <pattern id="hatch-horizontal" patternUnits="userSpaceOnUse"
+                width="3" height="3">
+      <line x1="0" y1="1.5" x2="3" y2="1.5" stroke="#000" stroke-width="0.1"/>
+    </pattern>
+    <pattern id="hatch-concrete" patternUnits="userSpaceOnUse"
+                width="6" height="6">
+      <circle cx="0.8999999999999999" cy="0.8999999999999999" r="0.3" fill="#666"/>
+      <circle cx="3.9000000000000004" cy="3.9000000000000004" r="0.3" fill="#666"/>
+      <circle cx="2.4000000000000004" cy="4.800000000000001" r="0.2" fill="#888"/>
+    </pattern>
+    <pattern id="hatch-steel" patternUnits="userSpaceOnUse"
+                width="2.0999999999999996" height="2.0999999999999996" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="2.0999999999999996" stroke="#333" stroke-width="0.2"/>
+    </pattern>
+  </defs>
+  <g id="hatching" inkscape:label="Hatching" inkscape:groupmode="layer">
+    <path d="M 160.000 198.500 L 210.000 198.500 L 210.000 168.500 L 160.000 168.500 L 160.000 198.500 Z" fill="url(#hatch-diagonal)"
+          stroke="#000000" stroke-width="0.18"
+          data-entity-id="undefined" data-ifc-type="IfcWall"/>
+    <line x1="202.426" y1="198.500" x2="172.426" y2="168.500"
+          stroke="#000000" stroke-width="0.18" stroke-linecap="butt"/>
+  </g>
+  <g id="hidden-lines" inkscape:label="Hidden Lines" inkscape:groupmode="layer">
+    <line x1="180.000" y1="198.500" x2="180.000" y2="168.500"
+          stroke="#666666" stroke-width="0.18"
+          stroke-linecap="butt" stroke-dasharray="2 1"
+          data-entity-id="undefined" data-ifc-type="IfcOpeningElement"/>
+  </g>
+  <g id="projection-lines" inkscape:label="Projection" inkscape:groupmode="layer">
+    <line x1="160.000" y1="198.500" x2="260.000" y2="198.500"
+          stroke="#000000" stroke-width="0.25"
+          stroke-linecap="round"
+          data-entity-id="undefined" data-ifc-type="IfcSlab"/>
+    <line x1="260.000" y1="198.500" x2="260.000" y2="98.500"
+          stroke="#000000" stroke-width="0.25"
+          stroke-linecap="round"
+          data-entity-id="undefined" data-ifc-type="IfcSlab"/>
+  </g>
+  <g id="cut-lines" inkscape:label="Cut Lines" inkscape:groupmode="layer">
+    <line x1="160.000" y1="198.500" x2="210.000" y2="198.500"
+          stroke="#000000" stroke-width="0.7"
+          stroke-linecap="round"
+          data-entity-id="undefined" data-ifc-type="IfcWall"/>
+    <line x1="210.000" y1="198.500" x2="210.000" y2="168.500"
+          stroke="#000000" stroke-width="0.7"
+          stroke-linecap="round"
+          data-entity-id="undefined" data-ifc-type="IfcWall"/>
+    <line x1="210.000" y1="168.500" x2="160.000" y2="168.500"
+          stroke="#000000" stroke-width="0.7"
+          stroke-linecap="round"
+          data-entity-id="undefined" data-ifc-type="IfcWall"/>
+    <line x1="160.000" y1="168.500" x2="160.000" y2="198.500"
+          stroke="#000000" stroke-width="0.7"
+          stroke-linecap="round"
+          data-entity-id="undefined" data-ifc-type="IfcWall"/>
+  </g>
+</svg>
