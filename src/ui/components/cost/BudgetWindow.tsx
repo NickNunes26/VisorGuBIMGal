@@ -70,6 +70,8 @@ export const BudgetWindow: Component = () => {
     };
   });
 
+  const [notice, setNotice] = createSignal<string | null>(null);
+
   /** Files on their way to the viewer, which is the one that can save them on the desktop. */
   const toSave = new Map<string, { done: (saved: boolean) => void; fail: (err: Error) => void }>();
   let fileCount = 0;
@@ -91,6 +93,12 @@ export const BudgetWindow: Component = () => {
   const chosen = createMemo(() => state().certification);
   const tools: BudgetTools = {
     hasModels: () => state().hasModels,
+    createFromModel: () => {
+      ask({ do: 'create-from-model' });
+      setNotice(t('cost.fromModelElsewhere'));
+      // The browser may not let one window bring another to the front: that is why it is also said.
+      (window.opener as Window | null)?.focus();
+    },
     colors: () => state().colors,
     setColors: (colors) => ask({ do: 'colors', colors }),
     comparison: createMemo(() => state().comparison),
@@ -168,6 +176,8 @@ export const BudgetWindow: Component = () => {
             tools={tools}
             files={files}
             marked={state().marked}
+            notice={notice()}
+            onDismissNotice={() => setNotice(null)}
             onFrame={() => ask({ do: 'frame' })}
             onIsolate={() => ask({ do: 'isolate' })}
             onDock={() => {

@@ -93,6 +93,8 @@ export const en: I18nCatalogue = {
     backendLabel: 'Graphics backend',
     languageLabel: 'Language',
     openLandXmlItem: 'LandXML alignment…',
+    openPlanItem: 'Construction plan…',
+    openPlanTitle: 'Open a plan from MS Project (.xml), Primavera P6 (.xer), CSV or JSON',
     openBc3Item: 'Open BC3 budget',
     openIfcItem: 'IFC model…',
     openMoreLabel: 'More formats to open',
@@ -834,7 +836,8 @@ export const en: I18nCatalogue = {
   },
   viewer: {
     emptyOpenLandXml: 'Open LandXML',
-    emptyText: 'Drop an IFC file or a LandXML alignment here, or choose one. You can also start with the budget.',
+    emptyOpenPlan: 'Open plan',
+    emptyText: 'Drop your files here, or choose where to start: model, alignment, plan or budget.',
     emptyTitle: 'Open a model to get started',
     initWebGpuError: 'Error initializing WebGPU',
     fitTitle: 'Fit model',
@@ -849,8 +852,9 @@ export const en: I18nCatalogue = {
     viewSettingsTitle: 'View settings',
     storeyFree: 'Storey: free',
     storeyTitle: 'Walk a storey: camera stays at eye height and minimap shows its cut',
-    dropTitle: 'Drop IFC file here',
-    dropSubtitle: 'Processed locally in your browser via WebAssembly',
+    dropTitle: 'Drop the files here',
+    dropSubtitle: 'IFC model, LandXML alignment, plan or BC3 budget. They are read on your computer.',
+    dropUnknown: 'Cannot be opened here: {names}',
     initErrorTitle: 'Graphics Initialization Error',
     kernelStopped: 'The kernel has stopped.'
   },
@@ -1056,6 +1060,10 @@ export const en: I18nCatalogue = {
     errSheetUnreadable: 'Could not read the sheet «{name}».'
   },
   cost: {
+    fromModel: 'Create from the model',
+    fromModelNeedsModel: 'Open an IFC model first',
+    fromModelElsewhere: 'The rules have opened in the viewer window.',
+    maximise: 'Maximise the budget',
     certLines: {
       of: 'Measurement lines of {code}',
       line: 'Line {number}',

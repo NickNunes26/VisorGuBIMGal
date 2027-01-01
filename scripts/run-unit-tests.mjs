@@ -141,6 +141,7 @@ const TESTS = [
   'test/t311-safety-health-test.mjs',
   'test/t312-maintenance-and-round5-reports-test.mjs',
   'test/t313-budget-assistant-test.mjs',
+  'test/t314-project-files-test.mjs',
   'test/t277-round-five-review-test.mjs',
   'test/t278-hunt-round-zero-test.mjs',
   'test/t279-hunt-round-one-test.mjs',

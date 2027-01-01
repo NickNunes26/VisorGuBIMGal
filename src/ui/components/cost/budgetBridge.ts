@@ -127,6 +127,7 @@ export type BudgetRequest =
   | { do: 'edit'; change: BudgetChange; from: string | null; to: string }
   | { do: 'undo-edit' | 'redo-edit' | 'dismiss-effect' | 'save' | 'dismiss-file-notice' }
   | { do: 'create'; title: string }
+  | { do: 'create-from-model' }
   | { do: 'charset'; charset: Bc3Charset | null }
   | { do: 'select-certification' | 'remove-certification'; number: number }
   | { do: 'edit-certification'; edit: CertificationEdit }
@@ -144,7 +145,7 @@ export type BudgetRequest =
   | { do: 'set-share'; itemId: string; stepId: string; share: number };
 
 /** They do not speak of the budget on screen, so it does not matter if it is another one by now. */
-const ANY_BUDGET: ReadonlySet<BudgetRequest['do']> = new Set(['open', 'create', 'dismiss-file-notice', 'dismiss-error', 'export-certification', 'save-file', 'dismiss-notice']);
+const ANY_BUDGET: ReadonlySet<BudgetRequest['do']> = new Set(['open', 'create', 'create-from-model', 'dismiss-file-notice', 'dismiss-error', 'export-certification', 'save-file', 'dismiss-notice']);
 
 type Patch = Partial<Omit<BudgetHostState, 'certifications'>> & {
   /** With everything: what is different from the file. */

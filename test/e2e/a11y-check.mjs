@@ -220,6 +220,8 @@ try {
     }
     return null;
   })()`);
+  // Selecting does not change the tab at the right.
+  await ev(`document.querySelector('[data-testid="tab-props"]').click(); true`);
   await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', ...wall, button: 'left', buttons: 1, clickCount: 1 });
   await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...wall, button: 'left', clickCount: 1 });
   await waitFor(`document.querySelectorAll('.pset-card table').length > 1`, 8000);

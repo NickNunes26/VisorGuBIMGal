@@ -13,11 +13,9 @@ import type {
 import { t } from '../i18n';
 
 interface BimViewerProps {
+  /** Files of any kind, dropped on the viewport. */
+  onDropFiles: (files: readonly File[]) => void;
   renderer: RendererPort;
-  onOpenFile: (file: File) => void;
-  onOpenFiles?: (files: readonly File[]) => void;
-  onOpenLandXmlFiles?: (files: readonly File[]) => void;
-  onOpenBudgetFile?: (file: File) => void;
   onSelectElement: (ref: ElementRef | null) => void;
   onHoverElement?: (ref: ElementRef | null) => void;
   onInitError?: (message: string | null) => void;
@@ -41,6 +39,7 @@ interface BimViewerProps {
   isEmpty?: boolean;
   onRequestOpenIfc?: () => void;
   onRequestOpenLandXml?: () => void;
+  onRequestOpenPlan?: () => void;
   onRequestOpenBudget?: () => void;
 }
 
@@ -156,23 +155,8 @@ export const BimViewer: Component<BimViewerProps> = (props) => {
   const handleDrop = (e: DragEvent) => {
     e.preventDefault();
     setIsDragOver(false);
-    const allFiles = Array.from(e.dataTransfer?.files ?? []);
-    const ifcFiles = allFiles.filter((f) => f.name.toLowerCase().endsWith('.ifc'));
-    const xmlFiles = allFiles.filter((f) => {
-      const lower = f.name.toLowerCase();
-      return lower.endsWith('.xml') || lower.endsWith('.landxml');
-    });
-    if (xmlFiles.length > 0) {
-      props.onOpenLandXmlFiles?.(xmlFiles);
-    }
-    const budget = allFiles.find((f) => f.name.toLowerCase().endsWith('.bc3'));
-    if (budget) props.onOpenBudgetFile?.(budget);
-    if (ifcFiles.length === 0) return;
-    if (props.onOpenFiles) {
-      props.onOpenFiles(ifcFiles);
-    } else {
-      props.onOpenFile(ifcFiles[0]);
-    }
+    const files = Array.from(e.dataTransfer?.files ?? []);
+    if (files.length > 0) props.onDropFiles(files);
   };
 
   return (
@@ -317,6 +301,9 @@ export const BimViewer: Component<BimViewerProps> = (props) => {
               </button>
               <button type="button" class="btn btn-secondary" onClick={() => props.onRequestOpenLandXml?.()}>
                 <span>{t('viewer.emptyOpenLandXml')}</span>
+              </button>
+              <button type="button" class="btn btn-secondary" data-testid="viewport-open-plan" onClick={() => props.onRequestOpenPlan?.()}>
+                <span>{t('viewer.emptyOpenPlan')}</span>
               </button>
               <button type="button" class="btn btn-secondary" data-testid="viewport-open-budget" onClick={() => props.onRequestOpenBudget?.()}>
                 <span>{t('header.openBc3Item')}</span>

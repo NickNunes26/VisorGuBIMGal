@@ -15,6 +15,7 @@ import { Calculator, ChartGantt,
 } from './icons';
 import type { FilePort, OpenedFileSource } from '../../domain/files/FilePort';
 import type { KernelPort } from '../../domain/kernel/KernelPort';
+import { PLAN_FILES } from '../../domain/schedule4d/importPlan';
 import noticeText from '../../../NOTICE.md?raw';
 import { GeometryCacheControl } from './GeometryCacheControl';
 import { SessionStorageControl } from './SessionStorageControl';
@@ -30,6 +31,7 @@ interface HeaderProps {
   onOpenFile: (file: OpenedFileSource) => void;
   onOpenFiles?: (files: readonly OpenedFileSource[]) => void;
   onOpenLandXmlFiles?: (files: readonly File[]) => void;
+  onOpenPlanFile?: (file: File) => void;
   onOpenBudgetFile?: (file: File) => void;
   isGisExpanded: boolean;
   onToggleGis: () => void;
@@ -43,8 +45,8 @@ interface HeaderProps {
   onToggleRightDrawer?: () => void;
   locale?: LocaleId;
   onChangeLocale?: (locale: LocaleId) => void;
-  /** Hands out the IFC and LandXML pickers, for the viewport's empty state. */
-  registerOpeners?: (openers: { ifc: () => void; landXml: () => void; budget: () => void }) => void;
+  /** Hands out the pickers, for the viewport's empty state. */
+  registerOpeners?: (openers: { ifc: () => void; landXml: () => void; plan: () => void; budget: () => void }) => void;
   /** The planner and the budget, which are open under the model or in a window of their own. */
   onOpenPlanner?: () => void;
   onOpenBudget?: () => void;
@@ -55,6 +57,7 @@ interface HeaderProps {
 export const Header: Component<HeaderProps> = (props) => {
   let fileInputRef: HTMLInputElement | undefined;
   let landXmlInputRef: HTMLInputElement | undefined;
+  let planInputRef: HTMLInputElement | undefined;
   let budgetInputRef: HTMLInputElement | undefined;
   const [showAbout, setShowAbout] = createSignal(false);
 
@@ -115,7 +118,7 @@ export const Header: Component<HeaderProps> = (props) => {
   const openLandXml = () => landXmlInputRef?.click();
 
   // The viewport's empty state opens files through the same pickers.
-  props.registerOpeners?.({ ifc: () => void openIfc(), landXml: openLandXml, budget: () => budgetInputRef?.click() });
+  props.registerOpeners?.({ ifc: () => void openIfc(), landXml: openLandXml, plan: () => planInputRef?.click(), budget: () => budgetInputRef?.click() });
 
   const [openMenu, setOpenMenu] = createSignal(false);
   let openMenuRef: HTMLDivElement | undefined;
@@ -165,7 +168,7 @@ export const Header: Component<HeaderProps> = (props) => {
 
       <div class="header-actions">
         {/* One open control: the main part opens an IFC (the native picker on the desktop, which
-            streams large models to the native kernel); the arrow also offers LandXML and BC3. Dropping
+            streams large models to the native kernel); the arrow also offers LandXML, plans and BC3. Dropping
             any of them on the viewport works too. */}
         <input
           ref={fileInputRef}
@@ -183,6 +186,18 @@ export const Header: Component<HeaderProps> = (props) => {
           data-testid="landxml-file-input"
           style={{ display: 'none' }}
           onChange={handleLandXmlChange}
+        />
+        <input
+          ref={planInputRef}
+          type="file"
+          accept={PLAN_FILES}
+          data-testid="plan-file-input"
+          style={{ display: 'none' }}
+          onChange={(e) => {
+            const file = e.currentTarget.files?.[0];
+            e.currentTarget.value = '';
+            if (file) props.onOpenPlanFile?.(file);
+          }}
         />
         <input
           ref={budgetInputRef}
@@ -245,6 +260,20 @@ export const Header: Component<HeaderProps> = (props) => {
               >
                 <span class="open-split-item-label">{t('header.openLandXmlItem')}</span>
                 <span class="open-split-item-hint">.xml, .landxml</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                class="open-split-item"
+                data-testid="open-plan-btn"
+                title={t('header.openPlanTitle')}
+                onClick={() => {
+                  setOpenMenu(false);
+                  planInputRef?.click();
+                }}
+              >
+                <span class="open-split-item-label">{t('header.openPlanItem')}</span>
+                <span class="open-split-item-hint">{PLAN_FILES.replaceAll(',', ', ')}</span>
               </button>
               <button
                 type="button"

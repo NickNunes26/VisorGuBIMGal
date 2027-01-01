@@ -93,6 +93,8 @@ export const gl: I18nCatalogue = {
     backendLabel: 'Motor gráfico',
     languageLabel: 'Idioma',
     openLandXmlItem: 'Aliñamento LandXML…',
+    openPlanItem: 'Planificación da obra…',
+    openPlanTitle: 'Abrir unha planificación de MS Project (.xml), Primavera P6 (.xer), CSV ou JSON',
     openBc3Item: 'Abrir orzamento BC3',
     openIfcItem: 'Modelo IFC…',
     openMoreLabel: 'Máis formatos para abrir',
@@ -834,7 +836,8 @@ export const gl: I18nCatalogue = {
   },
   viewer: {
     emptyOpenLandXml: 'Abrir LandXML',
-    emptyText: 'Arrastra aquí un ficheiro IFC ou un aliñamento LandXML, ou escolle un. Tamén podes comezar polo orzamento.',
+    emptyOpenPlan: 'Abrir planificación',
+    emptyText: 'Arrastra aquí os teus ficheiros ou escolle por onde comezar: modelo, aliñamento, planificación ou orzamento.',
     emptyTitle: 'Abre un modelo para comezar',
     initWebGpuError: 'Erro ao inicializar WebGPU',
     fitTitle: 'Encadrar modelo',
@@ -849,8 +852,9 @@ export const gl: I18nCatalogue = {
     viewSettingsTitle: 'Axustes de vista',
     storeyFree: 'Planta: libre',
     storeyTitle: 'Percorrer unha planta: a cámara queda á altura dos ollos e o minimapa mostra o seu corte',
-    dropTitle: 'Solta o ficheiro IFC aquí',
-    dropSubtitle: 'Procesarase localmente no navegador mediante WebAssembly',
+    dropTitle: 'Solta aquí os ficheiros',
+    dropSubtitle: 'Modelo IFC, aliñamento LandXML, planificación ou orzamento BC3. Lense no teu equipo.',
+    dropUnknown: 'Non se pode abrir aquí: {names}',
     initErrorTitle: 'Erro de Inicialización Gráfica',
     kernelStopped: 'O núcleo detívose.'
   },
@@ -1056,6 +1060,10 @@ export const gl: I18nCatalogue = {
     errSheetUnreadable: 'Non se puido ler a folla «{name}».'
   },
   cost: {
+    fromModel: 'Crear desde o modelo',
+    fromModelNeedsModel: 'Abre antes un modelo IFC',
+    fromModelElsewhere: 'As regras abríronse na xanela do visor.',
+    maximise: 'Maximizar o orzamento',
     certLines: {
       of: 'Liñas de medición de {code}',
       line: 'Liña {number}',

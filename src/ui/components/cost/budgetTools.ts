@@ -47,6 +47,8 @@ export type TopicName = Pick<BcfTopic, 'guid' | 'title' | 'topicStatus'>;
 
 export interface BudgetTools {
   hasModels: Accessor<boolean>;
+  /** Opens, in the viewer's window, the rules that make a budget from the model. */
+  createFromModel: () => void;
   colors: Accessor<BudgetColors>;
   setColors: (colors: BudgetColors) => void;
   comparison: Accessor<Comparison | null>;
@@ -161,6 +163,7 @@ export function createBudgetTools(host: {
   /** GUID of the element selected in the 3D view. */
   picked: Accessor<string | null>;
   filePort: Pick<FilePort, 'saveFile'>;
+  createFromModel: () => void;
 }): BudgetTools & { scheme: Accessor<ColorSchemeResult | null> } {
   const { store, read, links } = host;
   const ready = createMemo(() => host.models().filter((m) => m.status === 'ready'), [], {
@@ -392,6 +395,7 @@ export function createBudgetTools(host: {
   return {
     scheme,
     hasModels: () => ready().length > 0,
+    createFromModel: host.createFromModel,
     colors,
     setColors: (next) => {
       setShown(null);

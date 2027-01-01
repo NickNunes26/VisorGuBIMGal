@@ -60,6 +60,14 @@ export const BudgetToolsMenu: Component<{
   return (
     <div ref={rootRef}>
       <ToolMenu label={t('cost.toolsMenu')} testid="budget-tools" icon={<Settings2 size={12} />}>
+        <MenuItem
+          label={t('cost.fromModel')}
+          title={t(props.tools.hasModels() ? 'costTools.rules.openTitle' : 'cost.fromModelNeedsModel')}
+          testid="budget-from-model"
+          icon={<Box size={14} />}
+          disabled={!props.tools.hasModels()}
+          onSelect={() => props.tools.createFromModel()}
+        />
         <For each={shown()}>
           {({ id, testid, icon }) => (
             <MenuItem label={t(`costTools.${id}.openBtn`)} title={t(`costTools.${id}.openTitle`)} testid={testid} icon={icon()} onSelect={() => choose(id)} />

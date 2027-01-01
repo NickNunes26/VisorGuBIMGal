@@ -190,7 +190,7 @@ try {
   await press('Escape');
   await waitFor(`!${has('waste-dialog')}`);
   const backTo = await focused();
-  check('U1-tools-menu', lines.length === 9 && lines.every((l) => l.name && l.seen) && firstLine !== secondLine && menuShut && backTo === 'budget-tools' && errors.length === 0, {
+  check('U1-tools-menu', lines.length === 10 && lines.every((l) => l.name && l.seen) && firstLine !== secondLine && menuShut && backTo === 'budget-tools' && errors.length === 0, {
     lines, firstLine, secondLine, menuShut, backTo
   });
 

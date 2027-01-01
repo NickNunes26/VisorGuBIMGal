@@ -252,6 +252,8 @@ try {
       (await display('s.colorOverrideMode')) === null,
     { painted, said, unlinked, isolated });
 
+  // Selecting does not change the tab at the right.
+  await click(q('tab-props'));
   const canvas = await ev(`(() => { const r = document.querySelector('canvas.bim-viewport').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
   for (const [dx, dy] of [[0, 0], [0, 60], [-80, 30], [80, 30], [0, -60]]) {
     for (const type of ['mousePressed', 'mouseReleased']) {

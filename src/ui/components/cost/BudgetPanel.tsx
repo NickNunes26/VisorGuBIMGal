@@ -10,7 +10,7 @@ import { conceptOf, type BudgetItem } from '../../../domain/cost/types';
 import { formatNumber, t } from '../../i18n';
 import { useStore } from '../../stores/useStore';
 import type { ItemElements } from '../../viewer/budgetElements';
-import { AlertTriangle, ChevronDown, ChevronRight, ExternalLink, FileSpreadsheet, Maximize2, Minimize2, PanelBottom, Pencil, Plus, Save, Search, Upload, X } from '../icons';
+import { AlertTriangle, Box, ChevronDown, ChevronRight, ExternalLink, FileSpreadsheet, Maximize2, Minimize2, PanelBottom, Pencil, Plus, Save, Search, Upload, X } from '../icons';
 import { LazyRows } from '../LazyRows';
 import edit from './BudgetEdit.module.css';
 import { BudgetEditRow } from './BudgetEditRow';
@@ -493,8 +493,8 @@ export const BudgetPanel: Component<{
           <button
             type="button"
             class={styles.iconBtn}
-            title={props.maximised ? t('gantt.dockRestore') : t('gantt.dockMaximise')}
-            aria-label={props.maximised ? t('gantt.dockRestore') : t('gantt.dockMaximise')}
+            title={props.maximised ? t('gantt.dockRestore') : t('cost.maximise')}
+            aria-label={props.maximised ? t('gantt.dockRestore') : t('cost.maximise')}
             data-testid="budget-maximise"
             onClick={() => props.onMaximise?.(!props.maximised)}
           >
@@ -623,15 +623,28 @@ export const BudgetPanel: Component<{
             <div class={styles.empty} data-testid="budget-empty">
               <FileSpreadsheet size={28} />
               <p>{t('cost.empty')}</p>
-              <button type="button" class="btn btn-primary btn-sm" onClick={() => fileRef.click()}>
-                <Upload size={14} />
-                <span>{t('cost.open')}</span>
-              </button>
-              <button type="button" class="btn btn-secondary btn-sm" data-testid="budget-new-empty" onClick={() => setCreating(true)}>
-                <Plus size={14} />
-                <span>{t('cost.edit.newTitle')}</span>
-              </button>
-              <BudgetSpreadsheetImportButton store={props.store} size="sm" testId="budget-import-sheet-empty" />
+              <div class={styles.emptyActions}>
+                <button type="button" class="btn btn-primary btn-sm" onClick={() => fileRef.click()}>
+                  <Upload size={14} />
+                  <span>{t('cost.open')}</span>
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" data-testid="budget-new-empty" onClick={() => setCreating(true)}>
+                  <Plus size={14} />
+                  <span>{t('cost.edit.newTitle')}</span>
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  disabled={!props.tools.hasModels()}
+                  title={t(props.tools.hasModels() ? 'costTools.rules.openTitle' : 'cost.fromModelNeedsModel')}
+                  data-testid="budget-from-model"
+                  onClick={() => props.tools.createFromModel()}
+                >
+                  <Box size={14} />
+                  <span>{t('cost.fromModel')}</span>
+                </button>
+                <BudgetSpreadsheetImportButton store={props.store} size="sm" testId="budget-import-sheet-empty" />
+              </div>
             </div>
           </Show>
         }

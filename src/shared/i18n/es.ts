@@ -93,6 +93,8 @@ export const es = {
     backendLabel: 'Motor gráfico',
     languageLabel: 'Idioma',
     openLandXmlItem: 'Alineación LandXML…',
+    openPlanItem: 'Planificación de la obra…',
+    openPlanTitle: 'Abrir una planificación de MS Project (.xml), Primavera P6 (.xer), CSV o JSON',
     openBc3Item: 'Abrir presupuesto BC3',
     openIfcItem: 'Modelo IFC…',
     openMoreLabel: 'Más formatos para abrir',
@@ -834,7 +836,8 @@ export const es = {
   },
   viewer: {
     emptyOpenLandXml: 'Abrir LandXML',
-    emptyText: 'Arrastra aquí un archivo IFC o una alineación LandXML, o elige uno. También puedes empezar por el presupuesto.',
+    emptyOpenPlan: 'Abrir planificación',
+    emptyText: 'Arrastra aquí tus archivos o elige por dónde empezar: modelo, alineación, planificación o presupuesto.',
     emptyTitle: 'Abre un modelo para empezar',
     initWebGpuError: 'Error al inicializar WebGPU',
     fitTitle: 'Encuadrar modelo',
@@ -849,8 +852,9 @@ export const es = {
     viewSettingsTitle: 'Ajustes de vista',
     storeyFree: 'Planta: libre',
     storeyTitle: 'Recorrer una planta: la cámara queda a la altura de los ojos y el minimapa muestra su corte',
-    dropTitle: 'Suelta el archivo IFC aquí',
-    dropSubtitle: 'Se procesará localmente en el navegador mediante WebAssembly',
+    dropTitle: 'Suelta aquí los archivos',
+    dropSubtitle: 'Modelo IFC, alineación LandXML, planificación o presupuesto BC3. Se leen en tu equipo.',
+    dropUnknown: 'No se puede abrir aquí: {names}',
     initErrorTitle: 'Error de Inicialización Gráfica',
     kernelStopped: 'El kernel se ha detenido.'
   },
@@ -1056,6 +1060,10 @@ export const es = {
     errSheetUnreadable: 'No se pudo leer la hoja «{name}».'
   },
   cost: {
+    fromModel: 'Crear desde el modelo',
+    fromModelNeedsModel: 'Abre antes un modelo IFC',
+    fromModelElsewhere: 'Las reglas se han abierto en la ventana del visor.',
+    maximise: 'Maximizar el presupuesto',
     certLines: {
       of: 'Líneas de medición de {code}',
       line: 'Línea {number}',

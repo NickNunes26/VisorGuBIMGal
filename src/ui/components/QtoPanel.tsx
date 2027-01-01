@@ -36,14 +36,15 @@ import {
   type QtoGroupBy,
   type QtoGroupRow
 } from '../viewer/qtoEngine';
-import { alignmentStore, budgetStore, selectionSetsStore, useStore } from '../stores';
+import { alignmentStore, selectionSetsStore, useStore } from '../stores';
 import { formatFixed, t } from '../i18n';
 import type { Bc3WriteWarning } from '../../domain/cost/bc3Write';
 import { Bc3ExportDialog } from './cost/Bc3ExportDialog';
-import { BudgetRulesDialog } from './cost/BudgetRulesDialog';
 import { writtenText } from './cost/budgetTools';
 
 interface QtoPanelProps {
+  /** Opens the rules that make a budget from the model. */
+  onCreateBudget: () => void;
   models: ModelRecord[];
   spatialTrees: Record<ModelId, SpatialTree>;
   kernel: Pick<KernelPort, 'findElements' | 'getElementDetails' | 'elementMesh'>;
@@ -102,7 +103,6 @@ export const QtoPanel: Component<QtoPanelProps> = (props) => {
 
   const alignmentState = useStore(alignmentStore);
   const setsState = useStore(selectionSetsStore);
-  const openBudget = useStore(budgetStore);
 
   const activeAlignmentEntry = createMemo(() => {
     const st = alignmentState();
@@ -127,7 +127,6 @@ export const QtoPanel: Component<QtoPanelProps> = (props) => {
   const [statusMessage, setStatusMessage] = createSignal<string | null>(null);
   const [error, setError] = createSignal<string | null>(null);
   const [bc3Open, setBc3Open] = createSignal(false);
-  const [rulesOpen, setRulesOpen] = createSignal(false);
   const [bc3AllModelRows, setBc3AllModelRows] = createSignal<QtoElementRow[] | null>(null);
   const [bc3LoadingHidden, setBc3LoadingHidden] = createSignal(false);
   let abortController: AbortController | null = null;
@@ -505,7 +504,7 @@ export const QtoPanel: Component<QtoPanelProps> = (props) => {
               type="button"
               class="btn btn-secondary btn-xs"
               data-testid="qto-rules-btn"
-              onClick={() => setRulesOpen(true)}
+              onClick={() => props.onCreateBudget()}
               title={t('costTools.rules.openTitle')}
             >
               <span>{t('costTools.rules.openBtn')}</span>
@@ -814,25 +813,6 @@ export const QtoPanel: Component<QtoPanelProps> = (props) => {
               </>
             );
           }}
-        </Show>
-        <Show when={rulesOpen()}>
-          <BudgetRulesDialog
-            models={readyModels()}
-            spatialTrees={props.spatialTrees}
-            kernel={props.kernel}
-            openBudget={openBudget().read?.budget ?? null}
-            openAmounts={openBudget().read?.amounts ?? null}
-            defaultTitle={readyModels()[0]?.fileName.replace(/\.ifc$/i, '')}
-            onSelectAndFrame={props.onSelectAndFrame}
-            onIsolate={props.onIsolate}
-            onSaveFile={(opts) => saveOutputWithFallback(props.filePort, opts)}
-            onOpenBudgetBytes={(bytes, filename) => {
-              const file = new File([bytes as Uint8Array<ArrayBuffer>], filename, { type: 'application/octet-stream' });
-              void budgetStore.open(file);
-            }}
-            onEdit={(change) => budgetStore.edit(change)}
-            onClose={() => setRulesOpen(false)}
-          />
         </Show>
       </div>
     </Show>

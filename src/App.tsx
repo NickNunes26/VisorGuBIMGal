@@ -12,6 +12,8 @@ import type { StepStations } from './domain/schedule4d/timeLocation';
 import { LEFT_TABS } from './domain/session/workspaceTabs';
 import { svgsToPdf } from './ui/viewer/svgToPdf';
 import { applyEdit, budgetHostTransport, createBudgetHost, type BudgetHostState, type BudgetRequest } from './ui/components/cost/budgetBridge';
+import { BudgetRulesDialog } from './ui/components/cost/BudgetRulesDialog';
+import { projectFileKind, type ProjectFileKind } from './domain/files/projectFiles';
 import { GanttDock, type DockView } from './ui/components/gantt/GanttDock';
 import { loadPlace, savePlace, tooSmallToDock, type GanttPlace } from './ui/components/gantt/ganttPlace';
 import { SectionDxfPanel } from './ui/components/SectionDxfPanel';
@@ -996,6 +998,8 @@ export default function App() {
     };
   });
 
+  /** The rules that make a budget from the model, asked for in the budget or in the quantities. */
+  const [rulesOpen, setRulesOpen] = createSignal(false);
   const budgetTools = createBudgetTools({
     store: budgetStore,
     active: budgetOnScreen,
@@ -1012,7 +1016,8 @@ export default function App() {
     topics: bcfTopicNames,
     addTopic: (topic) => bcfStore.addPendingTopic(topic),
     picked: () => displaySelectedElement()?.globalId || null,
-    filePort
+    filePort,
+    createFromModel: () => setRulesOpen(true)
   });
 
   /** What came of the last file that the budget window asked to save. */
@@ -1043,6 +1048,22 @@ export default function App() {
     else setDockView('budget');
     if (isExtrasFile(file.name)) budgetFiles.openData(file);
     else void budgetStore.open(file);
+  };
+
+  /** Shows the plan, with what the file had to say, where it is open already or under the model. */
+  const openPlanFile = async (file: File): Promise<void> => {
+    try {
+      importScheduleFile(file.name, new Uint8Array(await file.arrayBuffer()));
+    } catch (err) {
+      workspaceStore.setStatusText(t('schedule4d.importError', { message: err instanceof Error ? err.message : t('common.unknownError') }));
+      return;
+    }
+    if (detachedGanttOpen()) {
+      ganttPopupRef?.focus();
+      return;
+    }
+    setGanttDocked(true);
+    setDockView('plan');
   };
 
   const dockBudget = (): void => {
@@ -1174,6 +1195,8 @@ export default function App() {
         return budgetFiles.openData(request.file);
       case 'create':
         return budgetFiles.create(request.title);
+      case 'create-from-model':
+        return budgetTools.createFromModel();
       case 'dismiss-file-notice':
         return budgetFiles.dismissNotice();
       case 'charset':
@@ -2158,6 +2181,27 @@ export default function App() {
     }
   };
 
+  /**
+   * Files dropped on the model or chosen in «Abrir»: each goes where its kind says. `expected` is for the
+   * ones that do not say it: what the user asked for reads them, and tells what is wrong.
+   */
+  const openProjectFiles = async (files: readonly File[], expected: ProjectFileKind | null = null): Promise<void> => {
+    const sorted: Record<ProjectFileKind, File[]> = { model: [], alignment: [], plan: [], budget: [] };
+    const unknown: string[] = [];
+    for (const file of files) {
+      // A file that cannot be read fails where it is opened, which says so.
+      const kind = (await projectFileKind(file).catch(() => null)) ?? expected;
+      if (kind) sorted[kind].push(file);
+      else unknown.push(file.name);
+    }
+    if (sorted.alignment.length > 0) await handleOpenLandXmlFiles(sorted.alignment);
+    // There is one plan and one budget. The budget goes last: of the two, it is the one left on screen.
+    if (sorted.plan.length > 0) await openPlanFile(sorted.plan[0]);
+    if (sorted.budget.length > 0) openBudgetFile(sorted.budget[0]);
+    if (unknown.length > 0) workspaceStore.setStatusText(t('viewer.dropUnknown', { names: unknown.join(', ') }));
+    if (sorted.model.length > 0) await loadIfcFiles(sorted.model);
+  };
+
   const handleRetryModel = (modelId: ModelId) => {
     const source = modelsStore.getSource(modelId);
     if (!source) return;
@@ -2298,7 +2342,8 @@ export default function App() {
     onNotKept: (fileName) => workspaceStore.setStatusText(t('session.notKept', { fileName }))
   });
 
-  // Selection handler keyed by ElementRef
+  // Selection handler keyed by ElementRef. The tool open at the right stays: Propiedades comes up by itself only
+  // when nothing is open there.
   const handleSelectElement = async (ref: ElementRef | null, keepRightTab = false) => {
     selectionStore.setSelectedRef(ref);
     renderer.setSelection(ref);
@@ -2310,15 +2355,15 @@ export default function App() {
     if (!model) return;
 
     const resolvedRef: ElementRef = { modelId: model.id, expressId: ref.expressId, globalId: ref.globalId };
-    const tabAtStart = workspaceState().rightTab;
+    const closedAtStart = !workspaceState().rightDrawerOpen;
     const details = await kernel.getElementDetails(resolvedRef);
     if (details?.globalId) {
       selectionStore.cacheGuid({ modelId: model.id, expressId: ref.expressId }, details.globalId);
     }
 
     selectionStore.setSelectedElement(details ? { ...details, modelName: model.fileName } : null);
-    // Leave the tab alone if the user opened another one while the details loaded.
-    if (!keepRightTab && workspaceState().rightTab === tabAtStart) {
+    // Leave it alone if the user opened something while the details loaded.
+    if (!keepRightTab && closedAtStart && !workspaceState().rightDrawerOpen) {
       workspaceStore.setRightTab('props');
     }
   };
@@ -3062,7 +3107,7 @@ export default function App() {
   };
 
   // The header's IFC and LandXML pickers, also offered by the viewport while it is empty.
-  let openers: { ifc: () => void; landXml: () => void; budget: () => void } | undefined;
+  let openers: { ifc: () => void; landXml: () => void; plan: () => void; budget: () => void } | undefined;
 
   return (
     <div class="app-container" data-testid="app-shell">
@@ -3071,7 +3116,8 @@ export default function App() {
         kernel={kernel}
         onOpenFile={(file) => void loadIfcFile(file)}
         onOpenFiles={(files) => void loadIfcFiles(files)}
-        onOpenLandXmlFiles={(files) => void handleOpenLandXmlFiles(files)}
+        onOpenLandXmlFiles={(files) => void openProjectFiles(files, 'alignment')}
+        onOpenPlanFile={(file) => void openProjectFiles([file], 'plan')}
         isGisExpanded={workspaceState().isGisExpanded}
         onToggleGis={workspaceStore.toggleGis}
         isTerrainOn={workspaceState().terrain}
@@ -3292,10 +3338,7 @@ export default function App() {
         <main ref={viewportCenterRef} class="viewport-center" data-testid="viewport-center">
           <BimViewer
             renderer={renderer}
-            onOpenFile={(file) => void loadIfcFile(file)}
-            onOpenFiles={(files) => void loadIfcFiles(files)}
-            onOpenLandXmlFiles={(files) => void handleOpenLandXmlFiles(files)}
-            onOpenBudgetFile={openBudgetFile}
+            onDropFiles={(files) => void openProjectFiles(files)}
             onSelectElement={(ref) => void handleSelectElement(ref)}
             onHoverElement={selectionStore.setHoveredRef}
             onInitError={workspaceStore.setRendererError}
@@ -3316,6 +3359,7 @@ export default function App() {
             isEmpty={models().length === 0 && alignmentState().entries.length === 0}
             onRequestOpenIfc={() => openers?.ifc()}
             onRequestOpenLandXml={() => openers?.landXml()}
+            onRequestOpenPlan={() => openers?.plan()}
             onRequestOpenBudget={() => openers?.budget()}
           >
             <MeasureOverlay controller={measure} renderer={renderer} />
@@ -3560,6 +3604,7 @@ export default function App() {
                 spatialTrees={spatialTrees()}
                 kernel={kernel}
                 filePort={filePort}
+                onCreateBudget={() => setRulesOpen(true)}
                 selectedRef={selectedRef()}
                 onSelectAndFrame={(ref) => void handleSelectAndFrame(ref)}
                 onIsolate={handleIsolate}
@@ -3649,6 +3694,23 @@ export default function App() {
           </div>
         </aside>
       </div>
+
+      <Show when={rulesOpen() && budgetTools.hasModels()}>
+        <BudgetRulesDialog
+          models={models().filter((m) => m.status === 'ready')}
+          spatialTrees={spatialTrees()}
+          kernel={kernel}
+          openBudget={budgetState().read?.budget ?? null}
+          openAmounts={budgetState().read?.amounts ?? null}
+          defaultTitle={models().find((m) => m.status === 'ready')?.fileName.replace(/\.ifc$/i, '')}
+          onSelectAndFrame={(ref) => void handleSelectAndFrame(ref)}
+          onIsolate={handleIsolate}
+          onSaveFile={async (options) => Boolean(await filePort.saveFile(options))}
+          onOpenBudgetBytes={(bytes, filename) => openBudgetFile(new File([bytes as Uint8Array<ArrayBuffer>], filename, { type: 'application/octet-stream' }))}
+          onEdit={(change) => budgetStore.edit(change)}
+          onClose={() => setRulesOpen(false)}
+        />
+      </Show>
 
       <Show when={dockView() !== null}>
         <GanttDock
