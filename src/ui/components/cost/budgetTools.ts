@@ -47,7 +47,7 @@ export type TopicName = Pick<BcfTopic, 'guid' | 'title' | 'topicStatus'>;
 
 export interface BudgetTools {
   hasModels: Accessor<boolean>;
-  /** Opens, in the viewer's window, the rules that make a budget from the model. */
+  /** Opens the rules that make a budget from the model. */
   createFromModel: () => void;
   colors: Accessor<BudgetColors>;
   setColors: (colors: BudgetColors) => void;

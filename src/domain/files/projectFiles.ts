@@ -1,5 +1,5 @@
 /** What a file is for in the viewer. */
-export type ProjectFileKind = 'model' | 'alignment' | 'plan' | 'budget';
+export type ProjectFileKind = 'model' | 'alignment' | 'plan' | 'budget' | 'ids' | 'bcf';
 
 const KIND_BY_EXTENSION: Readonly<Record<string, ProjectFileKind>> = {
   ifc: 'model',
@@ -8,11 +8,14 @@ const KIND_BY_EXTENSION: Readonly<Record<string, ProjectFileKind>> = {
   datos5d: 'budget',
   xer: 'plan',
   csv: 'plan',
-  json: 'plan'
+  json: 'plan',
+  ids: 'ids',
+  bcf: 'bcf',
+  bcfzip: 'bcf'
 };
 
-/** An `.xml` can be an alignment or a plan of MS Project: what its first element is called says which. */
-const KIND_BY_ROOT: Readonly<Record<string, ProjectFileKind>> = { LandXML: 'alignment', Project: 'plan' };
+/** An `.xml` can be an alignment, a plan of MS Project or an IDS: what its first element is called says which. */
+const KIND_BY_ROOT: Readonly<Record<string, ProjectFileKind>> = { LandXML: 'alignment', Project: 'plan', ids: 'ids' };
 
 /** Characters of an `.xml` that are enough to find its first element. */
 const HEAD_BYTES = 65_536;

@@ -16,7 +16,11 @@ import type { LocaleId } from '../../../shared/i18n';
 import type { EarnedValue } from '../../../domain/schedule4d/earnedValue';
 import { withCertification, type BudgetSource, type BudgetState } from '../../stores/budgetStore';
 import { createStore } from '../../stores/createStore';
+import type { RuleElementInput } from '../../../domain/cost/budgetRules';
+import type { ElementRef } from '../../../domain/models/ModelRecord';
 import type { ItemElements } from '../../viewer/budgetElements';
+import type { DisplayTarget } from '../../viewer/displayRule';
+import type { CollectRuleElementsResult, CollectRules } from '../../viewer/ruleElements';
 import type { BudgetStep, LinkReport } from './BudgetPlanBar';
 import type { BudgetColors, Comparison, TopicName } from './budgetTools';
 
@@ -94,6 +98,8 @@ export interface BudgetHostState extends Omit<BudgetPanelState, 'read' | 'source
   canUndoLinks: boolean;
   elements: ItemElements | null;
   hasModels: boolean;
+  /** Of the first model, without its extension: what a budget made from it is called. */
+  modelName: string;
   colors: BudgetColors;
   comparison: Comparison | null;
   canPropose: boolean;
@@ -127,7 +133,11 @@ export type BudgetRequest =
   | { do: 'edit'; change: BudgetChange; from: string | null; to: string }
   | { do: 'undo-edit' | 'redo-edit' | 'dismiss-effect' | 'save' | 'dismiss-file-notice' }
   | { do: 'create'; title: string }
-  | { do: 'create-from-model' }
+  /** The elements of the model, for the rules that make a budget of them. They come in `rule-elements`. */
+  | { do: 'rule-elements'; id: number; includeHiddenModels: boolean }
+  | { do: 'stop-rule-elements'; id: number }
+  | { do: 'show-element'; ref: ElementRef }
+  | { do: 'isolate-elements'; target: DisplayTarget }
   | { do: 'charset'; charset: Bc3Charset | null }
   | { do: 'select-certification' | 'remove-certification'; number: number }
   | { do: 'edit-certification'; edit: CertificationEdit }
@@ -145,7 +155,7 @@ export type BudgetRequest =
   | { do: 'set-share'; itemId: string; stepId: string; share: number };
 
 /** They do not speak of the budget on screen, so it does not matter if it is another one by now. */
-const ANY_BUDGET: ReadonlySet<BudgetRequest['do']> = new Set(['open', 'create', 'create-from-model', 'dismiss-file-notice', 'dismiss-error', 'export-certification', 'save-file', 'dismiss-notice']);
+const ANY_BUDGET: ReadonlySet<BudgetRequest['do']> = new Set(['open', 'create', 'rule-elements', 'stop-rule-elements', 'show-element', 'isolate-elements', 'dismiss-file-notice', 'dismiss-error', 'export-certification', 'save-file', 'dismiss-notice']);
 
 type Patch = Partial<Omit<BudgetHostState, 'certifications'>> & {
   /** With everything: what is different from the file. */
@@ -154,11 +164,22 @@ type Patch = Partial<Omit<BudgetHostState, 'certifications'>> & {
   certifications?: { numbers: number[]; changed: Certification[] };
 };
 
+/** How the measuring goes, its elements in parts, and how it ended. */
+export interface RuleElementsMsg {
+  kind: 'rule-elements';
+  id: number;
+  progress?: { done: number; total: number };
+  elements?: RuleElementInput[];
+  end?: Omit<CollectRuleElementsResult, 'elements'>;
+  error?: string;
+}
+
 export type HostToBudgetMsg =
   /** `all`: from the beginning. `done`: the last request of each window that has been attended to. */
   | { kind: 'state'; all: boolean; done: Record<string, number>; patch: Patch }
   /** The rows of a comparison, in parts. The last one brings the summary. */
   | { kind: 'rows'; id: number; rows: ItemQuantityComparison[]; summary?: QuantityComparisonResult['summary'] }
+  | RuleElementsMsg
   | { kind: 'pong' }
   | { kind: 'host-closing' };
 
@@ -229,6 +250,82 @@ export function applyEdit(before: Certification, edit: CertificationEdit): Certi
 /** 60,000 rows at once would stop both windows for a third of a second. */
 const ROWS_PER_PART = 2000;
 const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve));
+
+/** The viewer's side of `collectFromViewer`. */
+export function createRuleElementsHost(send: (msg: RuleElementsMsg) => void, collect: CollectRules) {
+  let running: { id: number; ctrl: AbortController } | null = null;
+  const stop = (id?: number): void => {
+    if (!running || (id !== undefined && running.id !== id)) return;
+    running.ctrl.abort();
+    running = null;
+  };
+  return {
+    stop,
+    async start(id: number, includeHiddenModels: boolean): Promise<void> {
+      stop();
+      const ctrl = new AbortController();
+      running = { id, ctrl };
+      let toldAt = 0;
+      try {
+        const { elements, ...end } = await collect({
+          includeHiddenModels,
+          signal: ctrl.signal,
+          onProgress: (done, total) => {
+            const now = Date.now();
+            if (now - toldAt < 200) return;
+            toldAt = now;
+            send({ kind: 'rule-elements', id, progress: { done, total } });
+          }
+        });
+        for (let i = 0; i < elements.length; i += ROWS_PER_PART) {
+          if (i > 0) await nextTask();
+          if (ctrl.signal.aborted) return;
+          send({ kind: 'rule-elements', id, elements: elements.slice(i, i + ROWS_PER_PART) });
+        }
+        if (!ctrl.signal.aborted) send({ kind: 'rule-elements', id, end });
+      } catch (err) {
+        if (!ctrl.signal.aborted) send({ kind: 'rule-elements', id, error: err instanceof Error ? err.message : String(err) });
+      } finally {
+        if (running?.ctrl === ctrl) running = null;
+      }
+    }
+  };
+}
+
+/** Measures in the viewer what the window of the budget needs for its rules. */
+export function createRuleElementsClient(ask: (request: BudgetRequest) => void) {
+  let count = 0;
+  const waiting = new Map<number, { got: RuleElementInput[]; progress?: (done: number, total: number) => void; done: (result: CollectRuleElementsResult) => void; fail: (err: unknown) => void }>();
+  const collect: CollectRules = ({ includeHiddenModels = true, onProgress, signal }) =>
+    new Promise((done, fail) => {
+      const id = ++count;
+      waiting.set(id, { got: [], progress: onProgress, done, fail });
+      signal?.addEventListener('abort', () => {
+        if (!waiting.delete(id)) return;
+        ask({ do: 'stop-rule-elements', id });
+        fail(new DOMException('Rule element collection aborted', 'AbortError'));
+      });
+      ask({ do: 'rule-elements', id, includeHiddenModels });
+    });
+  return {
+    collect,
+    receive(msg: RuleElementsMsg): void {
+      const mine = waiting.get(msg.id);
+      if (!mine) return;
+      if (msg.progress) mine.progress?.(msg.progress.done, msg.progress.total);
+      if (msg.elements) for (const element of msg.elements) mine.got.push(element);
+      if (!msg.end && msg.error === undefined) return;
+      waiting.delete(msg.id);
+      if (msg.end) mine.done({ elements: mine.got, ...msg.end });
+      else mine.fail(new Error(msg.error));
+    },
+    /** The viewer is not there any more. */
+    drop(reason: string): void {
+      for (const { fail } of waiting.values()) fail(new Error(reason));
+      waiting.clear();
+    }
+  };
+}
 
 /** The viewer's side: tells the windows what changes, and does what they ask. */
 export function createBudgetHost(options: {
@@ -345,7 +442,7 @@ const NOTHING: BudgetHostState = {
   key: null, source: null, reading: null, error: null, selectedId: null, notSaved: false, certifications: [], certification: null,
   replaced: null, elsewhere: null, shown: 0, canGoBack: false, certificationSteps: 0,
   revision: null, saved: null, dataSaved: null, effect: null, editsLost: false, undoSteps: 0, redoSteps: 0, move: null, saving: false, fileNotice: null, savedFile: null, picked: null, marked: [], steps: null, linking: false,
-  linkReport: null, canUndoLinks: false, elements: null, hasModels: false, colors: 'item', comparison: null, canPropose: false, earnedValue: null, planMonths: null, topics: [],
+  linkReport: null, canUndoLinks: false, elements: null, hasModels: false, modelName: '', colors: 'item', comparison: null, canPropose: false, earnedValue: null, planMonths: null, topics: [],
   notice: null, locale: 'es'
 };
 

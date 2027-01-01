@@ -93,8 +93,14 @@ export const en: I18nCatalogue = {
     backendLabel: 'Graphics backend',
     languageLabel: 'Language',
     openLandXmlItem: 'LandXML alignment…',
-    openPlanItem: 'Construction plan…',
-    openPlanTitle: 'Open a plan from MS Project (.xml), Primavera P6 (.xer), CSV or JSON',
+    openPanel: {
+      plan: 'Construction plan…',
+      planTitle: 'Open a plan from MS Project (.xml), Primavera P6 (.xer), CSV or JSON',
+      ids: 'Requirements (IDS)…',
+      idsTitle: 'Open the requirements of the model (IDS) and check them',
+      bcf: 'Issues (BCF)…',
+      bcfTitle: 'Add the issues of one or more BCF files'
+    },
     openBc3Item: 'Open BC3 budget',
     openIfcItem: 'IFC model…',
     openMoreLabel: 'More formats to open',
@@ -733,6 +739,9 @@ export const en: I18nCatalogue = {
     maxOccursNote: 'At most {max} applicable elements allowed, found {found}.'
   },
   bcf: {
+    imported: '{names} — new: {added}, updated: {updated}. The ones you had are still here.',
+    importUndo: 'Undo',
+    importOnly: 'Keep only those of the file',
     notSaved: 'The browser could not keep the issues: export them to BCF so as not to lose them.',
     statusOpen: 'Open',
     statusInProgress: 'In Progress',
@@ -837,7 +846,7 @@ export const en: I18nCatalogue = {
   viewer: {
     emptyOpenLandXml: 'Open LandXML',
     emptyOpenPlan: 'Open plan',
-    emptyText: 'Drop your files here, or choose where to start: model, alignment, plan or budget.',
+    emptyText: 'Drop your files here, or choose where to start.',
     emptyTitle: 'Open a model to get started',
     initWebGpuError: 'Error initializing WebGPU',
     fitTitle: 'Fit model',
@@ -853,8 +862,9 @@ export const en: I18nCatalogue = {
     storeyFree: 'Storey: free',
     storeyTitle: 'Walk a storey: camera stays at eye height and minimap shows its cut',
     dropTitle: 'Drop the files here',
-    dropSubtitle: 'IFC model, LandXML alignment, plan or BC3 budget. They are read on your computer.',
+    dropSubtitle: 'Model, alignment, plan, budget, requirements or issues. They are read on your computer.',
     dropUnknown: 'Cannot be opened here: {names}',
+    dropLeftOut: 'Not opened: {names}. There is room for one of each: plan, budget and requirements.',
     initErrorTitle: 'Graphics Initialization Error',
     kernelStopped: 'The kernel has stopped.'
   },
@@ -1062,7 +1072,6 @@ export const en: I18nCatalogue = {
   cost: {
     fromModel: 'Create from the model',
     fromModelNeedsModel: 'Open an IFC model first',
-    fromModelElsewhere: 'The rules have opened in the viewer window.',
     maximise: 'Maximise the budget',
     certLines: {
       of: 'Measurement lines of {code}',

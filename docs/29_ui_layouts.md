@@ -60,15 +60,23 @@ GIS · Planos 2D · Modelo 3D · Planificación 4D · Presupuesto 5D, in the top
 - «Crear incidencia» stays in clashes, site checks and quality control; the list is in Modelo.
 - Clicks: 1 to an area, 2 to another of its tabs. Work to build (judgement): medium.
 
+## IDS and BCF in D (under discussion, 2027-01-01)
+The user: IDS and BCF belong with Modelo 3D, as most issues are clashes; maybe a way to create them from the planner too, or both in the right bar for every area.
+
+Proposed, not confirmed, and not in the sketches yet:
+- **Requisitos (IDS): in Modelo 3D.** It only checks the model.
+- **Incidencias (BCF): in the right bar, beside Propiedades, in every area.** One list for clashes, site checks and quality control. Whoever plans does not leave the plan.
+- «Crear incidencia» stays where the problem is found, and opens that bar with the issue written.
+
 ## Not decided by the sketches
 - Small windows (800×600), and the separate windows.
 - Where plugin tabs go in B, C and D.
 - Whether people find things faster: that is step 3.
 
 ## Built ahead of the layout (every layout needed them)
-- «Abrir», the empty viewport and dropping a file also take plans: MS Project `.xml`, `.xer`, `.csv`, `.json`. An `.xml` is told apart by its first element.
+- «Abrir» and dropping files take every kind: model, alignment, plan, budget (with its `.datos5d`), IDS and BCF. An `.xml` is told apart by its first element. What is left out is named.
+- The issues of a BCF are added to those there are, with undo. Before, they took their place.
+- An IDS opened before the model is checked when the model comes.
 - Selecting an element leaves the open tool as it is. With the right panel closed, Propiedades comes up.
-- «Crear desde el modelo» in the budget, also in its own window: the rules open in the viewer.
+- «Crear desde el modelo» in the budget, also in its own window: the rules open there, and the viewer measures.
 - The budget's button says «Maximizar el presupuesto».
-
-Still to do in «Abrir»: IDS and BCF, which open from their own tabs.

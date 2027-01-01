@@ -20,11 +20,10 @@ import { leavesOf } from '../../../domain/cost/costLinks';
 import { writeBc3 } from '../../../domain/cost/bc3Write';
 import { conceptOf, type Budget } from '../../../domain/cost/types';
 import type { SaveFileOptions } from '../../../domain/files/FilePort';
-import type { KernelPort, SpatialTree } from '../../../domain/kernel/KernelPort';
 import type { ElementRef, ModelId, ModelRecord } from '../../../domain/models/ModelRecord';
 import { formatFixed, getIntlLocale, t } from '../../i18n';
 import type { DisplayTarget } from '../../viewer/displayRule';
-import { collectRuleElements } from '../../viewer/ruleElements';
+import type { CollectRules } from '../../viewer/ruleElements';
 import { AlertTriangle, Download, Focus, Plus, Trash2, Upload, X } from '../icons';
 import { LazyRows } from '../LazyRows';
 import { formatMoney, formatPlain, parseAmount } from './costFormat';
@@ -35,9 +34,8 @@ const STORAGE_KEY = 'gubim.budgetRules.v1';
 const MAX_DIAG_ROWS = 200;
 
 export interface BudgetRulesDialogProps {
-  models: readonly ModelRecord[];
-  spatialTrees: Readonly<Record<ModelId, SpatialTree>>;
-  kernel: Pick<KernelPort, 'getElementDetails' | 'elementMesh'>;
+  /** Measures the elements of the open models. The window of the budget has to ask the viewer. */
+  collect: CollectRules;
   openBudget?: Budget | null;
   openAmounts?: BudgetAmounts | null;
   defaultTitle?: string;
@@ -155,10 +153,7 @@ export const BudgetRulesDialog: Component<BudgetRulesDialogProps> = (props) => {
     setLoading(true);
     setProgress({ done: 0, total: 0 });
     try {
-      const res = await collectRuleElements({
-        models: props.models,
-        spatialTrees: props.spatialTrees,
-        kernel: props.kernel,
+      const res = await props.collect({
         includeHiddenModels: withHidden,
         onProgress: (done, total) => setProgress({ done, total }),
         signal: ctrl.signal

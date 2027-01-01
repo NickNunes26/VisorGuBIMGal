@@ -7,8 +7,9 @@ import { useStore } from '../../stores/useStore';
 import { AlertTriangle, CheckCircle2 } from '../icons';
 import windowStyles from '../gantt/GanttChart.module.css';
 import { createWindowLink } from '../windowLink';
-import { budgetWindowTransport, createBudgetMirror } from './budgetBridge';
+import { budgetWindowTransport, createBudgetMirror, createRuleElementsClient } from './budgetBridge';
 import { BudgetPanel } from './BudgetPanel';
+import { BudgetRulesDialog } from './BudgetRulesDialog';
 import type { BudgetFiles } from './budgetFiles';
 import type { BudgetPlan } from './BudgetPlanBar';
 import type { BudgetTools } from './budgetTools';
@@ -28,6 +29,7 @@ export const BudgetWindow: Component = () => {
     has: heardAny
   });
   transport.onMessage((msg) => {
+    if (msg.kind === 'rule-elements') return ruleElements.receive(msg);
     mirror.receive(msg);
     const brings = msg.kind === 'state' && msg.all;
     if (brings) setHeardAny(true);
@@ -70,7 +72,14 @@ export const BudgetWindow: Component = () => {
     };
   });
 
-  const [notice, setNotice] = createSignal<string | null>(null);
+  const [rulesOpen, setRulesOpen] = createSignal(false);
+  const ruleElements = createRuleElementsClient(ask);
+  createEffect(() => {
+    if (connected()) return;
+    // The rules themselves are kept.
+    ruleElements.drop(t('cost.disconnected'));
+    setRulesOpen(false);
+  });
 
   /** Files on their way to the viewer, which is the one that can save them on the desktop. */
   const toSave = new Map<string, { done: (saved: boolean) => void; fail: (err: Error) => void }>();
@@ -93,12 +102,7 @@ export const BudgetWindow: Component = () => {
   const chosen = createMemo(() => state().certification);
   const tools: BudgetTools = {
     hasModels: () => state().hasModels,
-    createFromModel: () => {
-      ask({ do: 'create-from-model' });
-      setNotice(t('cost.fromModelElsewhere'));
-      // The browser may not let one window bring another to the front: that is why it is also said.
-      (window.opener as Window | null)?.focus();
-    },
+    createFromModel: () => setRulesOpen(true),
     colors: () => state().colors,
     setColors: (colors) => ask({ do: 'colors', colors }),
     comparison: createMemo(() => state().comparison),
@@ -176,8 +180,6 @@ export const BudgetWindow: Component = () => {
             tools={tools}
             files={files}
             marked={state().marked}
-            notice={notice()}
-            onDismissNotice={() => setNotice(null)}
             onFrame={() => ask({ do: 'frame' })}
             onIsolate={() => ask({ do: 'isolate' })}
             onDock={() => {
@@ -185,6 +187,20 @@ export const BudgetWindow: Component = () => {
               window.close();
             }}
           />
+          <Show when={rulesOpen()}>
+            <BudgetRulesDialog
+              collect={ruleElements.collect}
+              defaultTitle={state().modelName}
+              openBudget={read()?.budget ?? null}
+              openAmounts={read()?.amounts ?? null}
+              onSelectAndFrame={(ref) => ask({ do: 'show-element', ref })}
+              onIsolate={(target) => ask({ do: 'isolate-elements', target })}
+              onSaveFile={(options) => tools.saveFile!(options)}
+              onOpenBudgetBytes={(bytes, filename) => void panel.open(new File([bytes as Uint8Array<ArrayBuffer>], filename, { type: 'application/octet-stream' }))}
+              onEdit={(change) => panel.edit(change)}
+              onClose={() => setRulesOpen(false)}
+            />
+          </Show>
         </div>
       </Show>
     </div>

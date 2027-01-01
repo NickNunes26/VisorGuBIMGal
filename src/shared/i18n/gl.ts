@@ -93,8 +93,14 @@ export const gl: I18nCatalogue = {
     backendLabel: 'Motor gráfico',
     languageLabel: 'Idioma',
     openLandXmlItem: 'Aliñamento LandXML…',
-    openPlanItem: 'Planificación da obra…',
-    openPlanTitle: 'Abrir unha planificación de MS Project (.xml), Primavera P6 (.xer), CSV ou JSON',
+    openPanel: {
+      plan: 'Planificación da obra…',
+      planTitle: 'Abrir unha planificación de MS Project (.xml), Primavera P6 (.xer), CSV ou JSON',
+      ids: 'Requisitos (IDS)…',
+      idsTitle: 'Abrir os requisitos do modelo (IDS) e comprobalos',
+      bcf: 'Incidencias (BCF)…',
+      bcfTitle: 'Engadir as incidencias dun ou varios ficheiros BCF'
+    },
     openBc3Item: 'Abrir orzamento BC3',
     openIfcItem: 'Modelo IFC…',
     openMoreLabel: 'Máis formatos para abrir',
@@ -733,6 +739,9 @@ export const gl: I18nCatalogue = {
     maxOccursNote: 'Permitíanse como máximo {max} elementos aplicables e atopáronse {found}.'
   },
   bcf: {
+    imported: '{names} — novas: {added}, actualizadas: {updated}. As que había seguen aquí.',
+    importUndo: 'Desfacer',
+    importOnly: 'Deixar só as do ficheiro',
     notSaved: 'O navegador non puido gardar as incidencias: expórtaas a BCF para non perdelas.',
     statusOpen: 'Aberta',
     statusInProgress: 'En curso',
@@ -837,7 +846,7 @@ export const gl: I18nCatalogue = {
   viewer: {
     emptyOpenLandXml: 'Abrir LandXML',
     emptyOpenPlan: 'Abrir planificación',
-    emptyText: 'Arrastra aquí os teus ficheiros ou escolle por onde comezar: modelo, aliñamento, planificación ou orzamento.',
+    emptyText: 'Arrastra aquí os teus ficheiros ou escolle por onde comezar.',
     emptyTitle: 'Abre un modelo para comezar',
     initWebGpuError: 'Erro ao inicializar WebGPU',
     fitTitle: 'Encadrar modelo',
@@ -853,8 +862,9 @@ export const gl: I18nCatalogue = {
     storeyFree: 'Planta: libre',
     storeyTitle: 'Percorrer unha planta: a cámara queda á altura dos ollos e o minimapa mostra o seu corte',
     dropTitle: 'Solta aquí os ficheiros',
-    dropSubtitle: 'Modelo IFC, aliñamento LandXML, planificación ou orzamento BC3. Lense no teu equipo.',
+    dropSubtitle: 'Modelo, aliñamento, planificación, orzamento, requisitos ou incidencias. Lense no teu equipo.',
     dropUnknown: 'Non se pode abrir aquí: {names}',
+    dropLeftOut: 'Sen abrir: {names}. Só cabe un de cada: planificación, orzamento e requisitos.',
     initErrorTitle: 'Erro de Inicialización Gráfica',
     kernelStopped: 'O núcleo detívose.'
   },
@@ -1062,7 +1072,6 @@ export const gl: I18nCatalogue = {
   cost: {
     fromModel: 'Crear desde o modelo',
     fromModelNeedsModel: 'Abre antes un modelo IFC',
-    fromModelElsewhere: 'As regras abríronse na xanela do visor.',
     maximise: 'Maximizar o orzamento',
     certLines: {
       of: 'Liñas de medición de {code}',

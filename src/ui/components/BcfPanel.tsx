@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, For, Show, type Component } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, on, Show, type Component } from 'solid-js';
 import {
   AlertTriangle,
   Camera,
@@ -25,6 +25,7 @@ import {
   bcfStore
 } from '../stores/bcfStore';
 import { useStore } from '../stores/useStore';
+import { mergeBcf } from '../../domain/bcf/mergeBcf';
 import type { FilePort } from '../../domain/files/FilePort';
 import { t } from '../i18n';
 
@@ -71,6 +72,8 @@ export interface BcfPanelProps {
   onCaptureViewpoint: (index: number) => Promise<BcfViewpoint | null>;
   onApplyViewpoint: (viewpoint: BcfViewpoint) => Promise<void>;
   pendingTopic?: { seq: number; topic: BcfTopic } | null;
+  /** Files chosen in «Abrir» or dropped on the model. */
+  incoming?: { files: readonly File[] } | null;
 }
 
 export const BcfPanel: Component<BcfPanelProps> = (props) => {
@@ -142,23 +145,56 @@ export const BcfPanel: Component<BcfPanelProps> = (props) => {
   const topicStatuses = createMemo(() => [...new Set([...DEFAULT_STATUSES, ...project().extensions.topicStatuses])]);
   const priorities = createMemo(() => [...new Set([...DEFAULT_PRIORITIES, ...project().extensions.priorities])]);
 
-  const handleImportFile = async (event: Event & { currentTarget: HTMLInputElement }) => {
-    const file = event.currentTarget.files?.[0];
-    event.currentTarget.value = '';
-    if (!file) return;
+  /** What the last file brought, while nothing else has changed. */
+  const [imported, setImported] = createSignal<{
+    names: string;
+    added: number;
+    updated: number;
+    before: { project: BcfProject; guid: string | null };
+    after: BcfProject;
+    onlyFile: BcfProject;
+  } | null>(null);
+  const importNotice = createMemo(() => {
+    const last = imported();
+    return last && last.after === project() ? last : null;
+  });
+
+  const importFiles = async (files: readonly File[]) => {
     setIsBusy(true);
     setErrorText(null);
-    try {
-      const buffer = await file.arrayBuffer();
-      const imported = await readBcf(new Uint8Array(buffer));
-      setProject(imported);
-      setActiveTopicGuid(imported.topics[0]?.guid ?? null);
-    } catch (err) {
-      setErrorText(err instanceof Error ? err.message : t('bcf.readError'));
-    } finally {
-      setIsBusy(false);
+    const read: { name: string; project: BcfProject }[] = [];
+    const failed: string[] = [];
+    for (const file of files) {
+      try {
+        read.push({ name: file.name, project: await readBcf(new Uint8Array(await file.arrayBuffer())) });
+      } catch (err) {
+        failed.push(`${file.name}: ${err instanceof Error ? err.message : t('bcf.readError')}`);
+      }
     }
+    if (failed.length > 0) setErrorText(failed.join(' '));
+    setIsBusy(false);
+    if (read.length === 0) return;
+    const before = { project: project(), guid: activeTopicGuid() };
+    const [first, ...rest] = read.map((r) => r.project);
+    const onlyFile = rest.reduce((all, next) => mergeBcf(all, next).project, first);
+    const merged = mergeBcf(before.project, onlyFile);
+    setProject(merged.project);
+    setActiveTopicGuid(onlyFile.topics[0]?.guid ?? before.guid);
+    setImported(
+      before.project.topics.length > 0
+        ? { names: read.map((r) => r.name).join(', '), added: merged.added, updated: merged.updated, before, after: merged.project, onlyFile }
+        : null
+    );
   };
+
+  createEffect(
+    on(
+      () => props.incoming,
+      (incoming) => {
+        if (incoming) void importFiles(incoming.files);
+      }
+    )
+  );
 
   const handleExportBcf = async () => {
     const curProject = project();
@@ -314,7 +350,12 @@ export const BcfPanel: Component<BcfPanelProps> = (props) => {
         type="file"
         accept=".bcf,.bcfzip,.zip"
         style={{ display: 'none' }}
-        onChange={(e) => void handleImportFile(e)}
+        multiple
+        onChange={(e) => {
+          const files = Array.from(e.currentTarget.files ?? []);
+          e.currentTarget.value = '';
+          if (files.length > 0) void importFiles(files);
+        }}
       />
 
       <Show when={bcfState().notSaved}>
@@ -322,6 +363,34 @@ export const BcfPanel: Component<BcfPanelProps> = (props) => {
           <AlertTriangle size={14} />
           <span>{t('bcf.notSaved')}</span>
         </p>
+      </Show>
+
+      <Show when={importNotice()}>
+        {(last) => (
+          <div class="bcf-import-notice" role="status" data-testid="bcf-import-notice">
+            <p>{t('bcf.imported', { names: last().names, added: last().added, updated: last().updated })}</p>
+            <div>
+              <button
+                type="button"
+                class="btn btn-secondary btn-xs"
+                data-testid="bcf-import-undo"
+                onClick={() => {
+                  const { before } = last();
+                  setProject(before.project);
+                  setActiveTopicGuid(before.guid);
+                }}
+              >
+                {t('bcf.importUndo')}
+              </button>
+              <button type="button" class="btn btn-secondary btn-xs" data-testid="bcf-import-only" onClick={() => setProject(last().onlyFile)}>
+                {t('bcf.importOnly')}
+              </button>
+              <button type="button" class="btn btn-ghost btn-xs" onClick={() => setImported(null)}>
+                {t('common.close')}
+              </button>
+            </div>
+          </div>
+        )}
       </Show>
 
       {/* Import / Export toolbar */}

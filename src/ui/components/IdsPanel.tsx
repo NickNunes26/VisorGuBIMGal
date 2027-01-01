@@ -1,4 +1,4 @@
-import { createSignal, For, Show, type Component } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, on, Show, type Component } from 'solid-js';
 import { CheckCircle2, XCircle, MinusCircle, Upload, RefreshCw, Eye } from './icons';
 import type { KernelPort, SpatialTree } from '../../domain/kernel/KernelPort';
 import type { ElementRef, ModelId, ModelRecord } from '../../domain/models/ModelRecord';
@@ -21,6 +21,8 @@ interface IdsPanelProps {
   selectedRef: ElementRef | null;
   onSelectElement: (ref: ElementRef) => void;
   onIsolate: (target: DisplayTarget) => void;
+  /** A file chosen in «Abrir» or dropped on the model. */
+  incoming?: { file: File } | null;
 }
 
 export const IdsPanel: Component<IdsPanelProps> = (props) => {
@@ -31,10 +33,12 @@ export const IdsPanel: Component<IdsPanelProps> = (props) => {
   const [isEvaluating, setIsEvaluating] = createSignal<boolean>(false);
   const [errorText, setErrorText] = createSignal<string | null>(null);
 
+  let evaluation = 0;
   const runEvaluation = async (doc: IdsDocument) => {
     const visibleModels = props.models.filter((m) => m.visible && m.status === 'ready');
     const targetModels =
       visibleModels.length > 0 ? visibleModels : props.models.filter((m) => m.status === 'ready');
+    const mine = ++evaluation;
     setIsEvaluating(true);
     setErrorText(null);
     try {
@@ -48,18 +52,16 @@ export const IdsPanel: Component<IdsPanelProps> = (props) => {
         });
       }
       const evaluated = evaluateIdsDocument(doc, candidates);
-      setReport(evaluated);
+      // Another file, or other models, may have been asked for after this.
+      if (mine === evaluation) setReport(evaluated);
     } catch (err) {
-      setErrorText(err instanceof Error ? err.message : t('ids.evalError'));
+      if (mine === evaluation) setErrorText(err instanceof Error ? err.message : t('ids.evalError'));
     } finally {
-      setIsEvaluating(false);
+      if (mine === evaluation) setIsEvaluating(false);
     }
   };
 
-  const handleFileChange = async (event: Event & { currentTarget: HTMLInputElement }) => {
-    const file = event.currentTarget.files?.[0];
-    event.currentTarget.value = '';
-    if (!file) return;
+  const openFile = async (file: File) => {
     try {
       const xmlText = await file.text();
       const doc = parseIdsXml(xmlText);
@@ -69,11 +71,34 @@ export const IdsPanel: Component<IdsPanelProps> = (props) => {
       }
       setIdsFileName(file.name);
       setIdsDoc(doc);
+      setReport(null);
       await runEvaluation(doc);
     } catch (err) {
       setErrorText(err instanceof Error ? err.message : t('ids.readError'));
     }
   };
+
+  createEffect(
+    on(
+      () => props.incoming,
+      (incoming) => {
+        if (incoming) void openFile(incoming.file);
+      }
+    )
+  );
+
+  // Requirements opened before there was anything to check wait for the first model.
+  const hasModels = createMemo(() => props.models.some((m) => m.status === 'ready'));
+  createEffect(
+    on(
+      hasModels,
+      (ready) => {
+        const doc = idsDoc();
+        if (ready && doc) void runEvaluation(doc);
+      },
+      { defer: true }
+    )
+  );
 
   const handleIsolateSpecFailures = (spec: IdsSpecResult) => {
     if (spec.failures.length === 0) return;
@@ -93,7 +118,11 @@ export const IdsPanel: Component<IdsPanelProps> = (props) => {
         type="file"
         accept=".ids,.xml"
         style={{ display: 'none' }}
-        onChange={(e) => void handleFileChange(e)}
+        onChange={(e) => {
+          const file = e.currentTarget.files?.[0];
+          e.currentTarget.value = '';
+          if (file) void openFile(file);
+        }}
       />
 
       <div style={{ display: 'flex', gap: '6px', 'align-items': 'center' }}>

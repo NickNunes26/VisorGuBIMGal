@@ -7,7 +7,7 @@ const kind = (name, text = '') => projectFileKind(new File([text], name));
 for (const [name, expected] of [
   ['Edificio.IFC', 'model'], ['traza.landxml', 'alignment'], ['obra.BC3', 'budget'], ['obra.datos5d', 'budget'],
   ['plan.xer', 'plan'], ['plan.csv', 'plan'], ['plan.json', 'plan'],
-  ['requisitos.ids', null], ['incidencias.bcf', null], ['foto.png', null], ['sin-extension', null], ['x.constructor', null]
+  ['requisitos.ids', 'ids'], ['incidencias.bcf', 'bcf'], ['incidencias.BCFZIP', 'bcf'], ['foto.png', null], ['sin-extension', null], ['x.constructor', null]
 ]) assert.equal(await kind(name), expected, name);
 
 // An .xml says what it is in its first element, whatever its name and whatever goes before.
@@ -16,7 +16,8 @@ assert.equal(await kind('a.xml', project), 'plan');
 assert.equal(await kind('a.XML', `\uFEFF<?xml version="1.0" encoding="UTF-8"?>\r\n<!-- <LandXML> --><!DOCTYPE Project [ <!ENTITY a "b>"> ]>\n${project}`), 'plan');
 assert.equal(await kind('a.xml', '<?xml version="1.0"?><LandXML version="1.2"><Project name="p"/></LandXML>'), 'alignment', 'a LandXML has a Project inside');
 assert.equal(await kind('a.xml', '<l:LandXML xmlns:l="x"/>'), 'alignment');
-for (const text of ['', 'hola', '<ids:ids xmlns:ids="x"/>', '<Projects/>', '<constructor/>', '<?xml version="1.0"?><!-- without an end <Project>']) {
+assert.equal(await kind('a.xml', '<ids:ids xmlns:ids="x"/>'), 'ids');
+for (const text of ['', 'hola', '<Projects/>', '<constructor/>', '<?xml version="1.0"?><!-- without an end <Project>']) {
   assert.equal(await kind('a.xml', text), null, text);
 }
 assert.equal(xmlRootName('<Project>'), 'Project');

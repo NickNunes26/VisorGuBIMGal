@@ -27,6 +27,11 @@ export interface CollectRuleElementsResult {
   hiddenModelsOmitted: number;
 }
 
+/** The same, for who does not have the models. */
+export type CollectRules = (
+  options: Pick<CollectRuleElementsOptions, 'includeHiddenModels' | 'onProgress' | 'signal'>
+) => Promise<CollectRuleElementsResult>;
+
 function attrToString(val: AttributeValue | undefined): string {
   if (val === null || val === undefined) return '';
   if (typeof val === 'string') return val.trim();

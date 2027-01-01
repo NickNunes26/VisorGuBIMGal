@@ -99,8 +99,8 @@ try {
   await waitFor(store('alignmentStore', 'alignmentStore', 's.entries.length === 1'));
   check('OF2 an alignment in another .xml is still an alignment, and the plan stays', await ev(plan(`s.schedule.steps[0].name === 'Zanjas de prueba'`)), {});
 
-  await drop([['requisitos.ids', '<ids/>'], ['otro.xml', '<otro/>']]);
-  const said = await waitFor(`/requisitos\\.ids, otro\\.xml/.test(document.querySelector('${q('status-pill')}')?.textContent) && document.querySelector('${q('status-pill')}').textContent`);
+  await drop([['foto.png', ''], ['otro.xml', '<otro/>']]);
+  const said = await waitFor(`/foto\\.png, otro\\.xml/.test(document.querySelector('${q('status-pill')}')?.textContent) && document.querySelector('${q('status-pill')}').textContent`);
   check('OF3 what the viewer does not open is said by its name', /^No se puede abrir/.test(said), { said });
 
   await ev(`document.querySelector('.open-split-toggle').click(); true`);
@@ -109,11 +109,50 @@ try {
   await ev(`document.querySelector('.open-split-toggle').click(); true`);
   await main.setFile(q('plan-file-input'), fixture('building-5d.plan.json'));
   await waitFor(plan(`s.schedule.project_name === 'Edificio 5D de prueba'`));
-  check('OF4 «Abrir» has the four kinds of file, and opens a plan', items.length === 4 && items.some((i) => /Planificación.*\.xer/.test(i)), { items });
+  check('OF4 «Abrir» has every kind of file, and opens a plan', items.length === 6 && items.some((i) => /IDS/.test(i)) && items.some((i) => /BCF/.test(i)) && items.some((i) => /Planificación.*\.xer/.test(i)), { items });
 
   await drop([['malo.json', '{"a":1}']]);
   await waitFor(plan(`!!s.importReport?.error`));
   check('OF5 a file that is not a plan says so, and the plan stays', await ev(plan(`s.schedule.project_name === 'Edificio 5D de prueba'`)), { error: await ev(plan('s.importReport.error')) });
+
+  // --- Requirements, which wait for a model, and issues, which go with those there are
+  const IDS = `<ids:ids xmlns:ids="http://standards.buildingsmart.org/IDS"><ids:info><ids:title>Nombres</ids:title></ids:info><ids:specifications><ids:specification name="Muros" ifcVersion="IFC4"><ids:applicability><ids:entity><ids:name><ids:simpleValue>IFCWALL</ids:simpleValue></ids:name></ids:entity></ids:applicability><ids:requirements><ids:attribute><ids:name><ids:simpleValue>Name</ids:simpleValue></ids:name></ids:attribute></ids:requirements></ids:specification></ids:specifications></ids:ids>`;
+  await drop([['requisitos.ids', IDS]]);
+  await waitFor(`document.querySelector('.ids-title')?.textContent === 'Nombres'`);
+  const idsTab = await ev(shell('s.rightTab'));
+  const count = (name) => ev(`document.querySelector('.ids-${name}-count').textContent`);
+  const waiting = await count('na');
+  check('OF5b requirements dropped on the viewer open in their tab', idsTab === 'ids' && /1/.test(waiting), { idsTab, waiting });
+
+  const dropIssues = (name, titles) => ev(`(async () => {
+    const { writeBcf, emptyExtensions } = await import('/src/ui/viewer/bcf.ts');
+    const topics = ${JSON.stringify(titles)}.map((title, i) => ({ guid: '00000000-0000-4000-8000-00000000000' + title.at(-1), topicType: 'Issue', topicStatus: 'Open', referenceLinks: [], title, labels: [], creationDate: '2027-01-01T00:00:00Z', creationAuthor: 'otra', documentReferences: [], relatedTopics: [], comments: [], viewpoints: [], files: [] }));
+    const bytes = await writeBcf({ version: '3.0', project: { projectId: 'p', name: 'p' }, extensions: emptyExtensions(), topics, otherFiles: new Map() });
+    const data = new DataTransfer();
+    data.items.add(new File([bytes], ${JSON.stringify(name)}));
+    document.querySelector('.canvas-container').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data }));
+    return true;
+  })()`);
+  const issues = `[...document.querySelectorAll('.bcf-topic-title')].map((e) => e.textContent.trim()).join()`;
+  await dropIssues('uno.bcf', ['Choque 1', 'Choque 2']);
+  await waitFor(`${issues} === 'Choque 1,Choque 2'`);
+  const quiet = !(await ev(has('bcf-import-notice')));
+  await dropIssues('dos.bcf', ['Choque 2', 'Obra 3']);
+  await waitFor(`${issues} === 'Choque 1,Choque 2,Obra 3'`);
+  const told = await ev(`document.querySelector('${q('bcf-import-notice')} p').textContent`);
+  await main.shot('bcf');
+  await press('bcf-import-undo');
+  await waitFor(`${issues} === 'Choque 1,Choque 2' && !${has('bcf-import-notice')}`);
+  await dropIssues('dos.bcf', ['Choque 2', 'Obra 3']);
+  await waitFor(has('bcf-import-only'));
+  await press('bcf-import-only');
+  await waitFor(`${issues} === 'Choque 2,Obra 3'`);
+  check('OF5c the issues of a file go with those there are, and that can be undone', quiet && /nuevas: 1, actualizadas: 0/.test(told), { told });
+
+  await drop([['uno.xml', MSP], ['dos.xml', MSP]]);
+  const left = await waitFor(`/dos\\.xml/.test(document.querySelector('${q('status-pill')}')?.textContent) && document.querySelector('${q('status-pill')}').textContent`);
+  check('OF5d of two plans the first opens, and the other is named', /^Sin abrir: dos\.xml\./.test(left) && (await ev(plan(`s.schedule.steps[0].name === 'Zanjas de prueba'`))), { left });
+  await main.shot('two-plans');
 
   // --- Budget, without a model and with one
   await press('open-budget');
@@ -124,6 +163,8 @@ try {
 
   await drop([['building-5d.ifc', readFileSync(fixture('building-5d.ifc'), 'utf8')]]);
   await waitFor(`document.body.textContent.includes('building-5d.ifc') && !document.querySelector('${q('budget-from-model')}').disabled`, 40000);
+  await waitFor(`/1/.test(document.querySelector('.ids-passed-count').textContent)`);
+  check('OF7a the requirements that were waiting are checked with the first model', true, { passed: await count('passed') });
   check('OF7 without a model the budget cannot come from it, and the button says why', without[0] && /IFC/.test(without[1]), { without });
   const cut = await ev(`(() => { const box = document.querySelector('${q('budget-empty')}').getBoundingClientRect(); return [...document.querySelectorAll('${q('budget-empty')} button')].filter((b) => b.getBoundingClientRect().bottom > Math.min(box.bottom, innerHeight)).map((b) => b.textContent); })()`);
   check('OF7b the ways to start a budget are all in sight', cut.length === 0, { cut });
@@ -174,23 +215,57 @@ try {
   await press('budget-detach');
   const win = await popup('budget');
   await win.waitFor(`${has('budget-from-model')} && !document.querySelector('${q('budget-from-model')}').disabled`);
+  const settled = `!/Leyendo/.test(document.querySelector('${q('budget-rules-dialog')} [role="status"]')?.textContent ?? '')`;
   await win.press('budget-from-model');
-  await waitFor(has('budget-rules-dialog'));
-  await win.waitFor(has('budget-place-notice'));
-  check('OF11 asked for in the window of the budget, the rules open in the viewer, and the window says so', true, { notice: await win.text('budget-place-notice'), viewerInFront: await ev('document.hasFocus()') });
+  await win.waitFor(has('budget-rules-dialog'));
+  await win.press('rules-add-btn');
+  await win.waitFor(`${settled} && !document.querySelector('${q('rules-create-budget')}').disabled`);
   await win.shot('window');
-  await waitFor(`!/Leyendo/.test(document.querySelector('${q('budget-rules-dialog')} [role="status"]')?.textContent ?? '')`);
-  await press('rules-add-btn');
-  await waitFor(`!document.querySelector('${q('rules-create-budget')}').disabled`);
-  await press('rules-create-budget');
+  const inWindow = await win.ev(`[...document.querySelectorAll('${q('budget-rules-dialog')} input')].some((e) => e.value === 'building-5d')`);
+  check('OF11 in the window of the budget the rules open there, with the elements of the model', inWindow && !(await ev(has('budget-rules-dialog'))), { inWindow });
+  await win.press('rules-create-budget');
   await win.waitFor(has('budget-totals'));
-  check('OF12 the budget made from the model comes to that window', !(await ev(has('budget-rules-dialog'))) && !(await ev(has('gantt-dock'))), {});
-
+  const same = await ev(store('budgetStore', 'budgetStore', 's.source?.name'));
+  check('OF12 the budget made from the model is in that window, and in the viewer', same === 'building-5d.bc3' && !(await ev(has('gantt-dock'))), { same });
   await win.press('budget-tools');
   await win.waitFor(has('budget-from-model'));
   await win.press('budget-from-model');
-  await waitFor(has('budget-rules-dialog'));
+  await win.waitFor(has('budget-rules-dialog'));
   check('OF13 with a budget open, the rules are in its tools', true, {});
+
+  // --- A budget and the file that goes with it
+  const pair = await ev(`(async () => {
+    const { readBudget } = await import('/src/domain/cost/readBudget.ts');
+    const { writeExtras } = await import('/src/domain/cost/extrasFile.ts');
+    const bytes = new Uint8Array(${JSON.stringify([...readFileSync(fixture('building-5d.bc3'))])});
+    const { budget } = readBudget(bytes).value;
+    const concept = budget.root.children[0].children[0].concept;
+    const data = new DataTransfer();
+    data.items.add(new File([await writeExtras({ ...budget, extras: { costs: { [concept]: 3 } } })], 'obra.datos5d'));
+    data.items.add(new File([bytes], 'obra.bc3'));
+    document.querySelector('.canvas-container').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data }));
+    return concept;
+  })()`);
+  await waitFor(store('budgetStore', 'budgetStore', `s.source?.name === 'obra.bc3' && s.read?.budget.extras?.costs?.[${JSON.stringify(pair)}] === 3`));
+  check('OF13b a budget dropped with its own data opens with them', true, {});
+
+  // --- A plugin that selects and zooms
+  const zoomed = await ev(`(async () => {
+    const { pluginRegistry } = await import('/src/ui/plugins/pluginRegistry.ts');
+    const { modelsStore } = await import('/src/ui/stores/modelsStore.ts');
+    const { selectionStore } = await import('/src/ui/stores/selectionStore.ts');
+    let ctx;
+    pluginRegistry.register({ id: 'test-zoom', name: 'z', version: '1', activate: (c) => { ctx = c; } });
+    const ref = selectionStore.getState().selectedRef;
+    const pose = () => JSON.stringify(window.__gubim_dev__?.renderer.getCameraPose().target ?? null);
+    const settle = () => new Promise((r) => setTimeout(r, 900));
+    const before = pose();
+    await ctx.selectElement(ref); await settle();
+    const still = pose() === before;
+    await ctx.selectElement(ref, true); await settle();
+    return { still, moved: pose() !== before, model: modelsStore.getState().models.length };
+  })()`);
+  check('OF13c a plugin selects an element, and zooms to it only if it asks', zoomed.still && zoomed.moved, zoomed);
 
   check('OF14 no errors in the console', errors.length === 0, errors.slice(0, 5));
 } catch (err) {

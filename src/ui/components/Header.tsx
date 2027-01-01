@@ -1,4 +1,4 @@
-import { createEffect, createSignal, onCleanup, Show, type Component } from 'solid-js';
+import { createEffect, createSignal, For, onCleanup, Show, type Component } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import { Calculator, ChartGantt,
   Upload,
@@ -24,6 +24,14 @@ import { UpdatePrompt } from './UpdatePrompt';
 import { dismissable } from './dismissable';
 import { getLocale, isLocaleId, setLocale, t, type LocaleId } from '../i18n';
 
+/** Files that open in a panel of their own. */
+type PanelFileKind = 'plan' | 'ids' | 'bcf';
+const PANEL_FILES: ReadonlyArray<{ kind: PanelFileKind; accept: string }> = [
+  { kind: 'plan', accept: PLAN_FILES },
+  { kind: 'ids', accept: '.ids,.xml' },
+  { kind: 'bcf', accept: '.bcf,.bcfzip' }
+];
+
 interface HeaderProps {
   filePort: FilePort;
   /** For the geometry cache control. */
@@ -31,7 +39,7 @@ interface HeaderProps {
   onOpenFile: (file: OpenedFileSource) => void;
   onOpenFiles?: (files: readonly OpenedFileSource[]) => void;
   onOpenLandXmlFiles?: (files: readonly File[]) => void;
-  onOpenPlanFile?: (file: File) => void;
+  onOpenPanelFiles?: (files: readonly File[], kind: PanelFileKind) => void;
   onOpenBudgetFile?: (file: File) => void;
   isGisExpanded: boolean;
   onToggleGis: () => void;
@@ -57,7 +65,7 @@ interface HeaderProps {
 export const Header: Component<HeaderProps> = (props) => {
   let fileInputRef: HTMLInputElement | undefined;
   let landXmlInputRef: HTMLInputElement | undefined;
-  let planInputRef: HTMLInputElement | undefined;
+  const panelInputs: Partial<Record<PanelFileKind, HTMLInputElement>> = {};
   let budgetInputRef: HTMLInputElement | undefined;
   const [showAbout, setShowAbout] = createSignal(false);
 
@@ -118,7 +126,7 @@ export const Header: Component<HeaderProps> = (props) => {
   const openLandXml = () => landXmlInputRef?.click();
 
   // The viewport's empty state opens files through the same pickers.
-  props.registerOpeners?.({ ifc: () => void openIfc(), landXml: openLandXml, plan: () => planInputRef?.click(), budget: () => budgetInputRef?.click() });
+  props.registerOpeners?.({ ifc: () => void openIfc(), landXml: openLandXml, plan: () => panelInputs.plan?.click(), budget: () => budgetInputRef?.click() });
 
   const [openMenu, setOpenMenu] = createSignal(false);
   let openMenuRef: HTMLDivElement | undefined;
@@ -168,7 +176,7 @@ export const Header: Component<HeaderProps> = (props) => {
 
       <div class="header-actions">
         {/* One open control: the main part opens an IFC (the native picker on the desktop, which
-            streams large models to the native kernel); the arrow also offers LandXML, plans and BC3. Dropping
+            streams large models to the native kernel); the arrow also offers the rest. Dropping
             any of them on the viewport works too. */}
         <input
           ref={fileInputRef}
@@ -187,18 +195,23 @@ export const Header: Component<HeaderProps> = (props) => {
           style={{ display: 'none' }}
           onChange={handleLandXmlChange}
         />
-        <input
-          ref={planInputRef}
-          type="file"
-          accept={PLAN_FILES}
-          data-testid="plan-file-input"
-          style={{ display: 'none' }}
-          onChange={(e) => {
-            const file = e.currentTarget.files?.[0];
-            e.currentTarget.value = '';
-            if (file) props.onOpenPlanFile?.(file);
-          }}
-        />
+        <For each={PANEL_FILES}>
+          {({ kind, accept }) => (
+            <input
+              ref={(el) => (panelInputs[kind] = el)}
+              type="file"
+              accept={accept}
+              multiple
+              data-testid={`${kind}-file-input`}
+              style={{ display: 'none' }}
+              onChange={(e) => {
+                const files = Array.from(e.currentTarget.files ?? []);
+                e.currentTarget.value = '';
+                if (files.length > 0) props.onOpenPanelFiles?.(files, kind);
+              }}
+            />
+          )}
+        </For>
         <input
           ref={budgetInputRef}
           type="file"
@@ -265,20 +278,6 @@ export const Header: Component<HeaderProps> = (props) => {
                 type="button"
                 role="menuitem"
                 class="open-split-item"
-                data-testid="open-plan-btn"
-                title={t('header.openPlanTitle')}
-                onClick={() => {
-                  setOpenMenu(false);
-                  planInputRef?.click();
-                }}
-              >
-                <span class="open-split-item-label">{t('header.openPlanItem')}</span>
-                <span class="open-split-item-hint">{PLAN_FILES.replaceAll(',', ', ')}</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                class="open-split-item"
                 data-testid="open-bc3-btn"
                 title={t('cost.openTitle')}
                 onClick={() => {
@@ -289,6 +288,24 @@ export const Header: Component<HeaderProps> = (props) => {
                 <span class="open-split-item-label">{t('header.openBc3Item')}</span>
                 <span class="open-split-item-hint">.bc3</span>
               </button>
+              <For each={PANEL_FILES}>
+                {({ kind, accept }) => (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    class="open-split-item"
+                    data-testid={`open-${kind}-btn`}
+                    title={t(`header.openPanel.${kind}Title`)}
+                    onClick={() => {
+                      setOpenMenu(false);
+                      panelInputs[kind]?.click();
+                    }}
+                  >
+                    <span class="open-split-item-label">{t(`header.openPanel.${kind}`)}</span>
+                    <span class="open-split-item-hint">{accept.replaceAll(',', ', ')}</span>
+                  </button>
+                )}
+              </For>
             </div>
           </Show>
         </div>

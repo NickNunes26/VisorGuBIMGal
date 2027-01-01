@@ -11,8 +11,9 @@ import { stationsOfSteps, type ElementSpans } from './domain/schedule4d/stepStat
 import type { StepStations } from './domain/schedule4d/timeLocation';
 import { LEFT_TABS } from './domain/session/workspaceTabs';
 import { svgsToPdf } from './ui/viewer/svgToPdf';
-import { applyEdit, budgetHostTransport, createBudgetHost, type BudgetHostState, type BudgetRequest } from './ui/components/cost/budgetBridge';
+import { applyEdit, budgetHostTransport, createBudgetHost, createRuleElementsHost, type BudgetHostState, type BudgetRequest } from './ui/components/cost/budgetBridge';
 import { BudgetRulesDialog } from './ui/components/cost/BudgetRulesDialog';
+import { collectRuleElements, type CollectRules } from './ui/viewer/ruleElements';
 import { projectFileKind, type ProjectFileKind } from './domain/files/projectFiles';
 import { GanttDock, type DockView } from './ui/components/gantt/GanttDock';
 import { loadPlace, savePlace, tooSmallToDock, type GanttPlace } from './ui/components/gantt/ganttPlace';
@@ -1043,11 +1044,11 @@ export default function App() {
     )
   );
 
-  const openBudgetFile = (file: File): void => {
+  const openBudgetFile = async (file: File): Promise<void> => {
     if (budgetDetached()) budgetPopupRef?.focus();
     else setDockView('budget');
     if (isExtrasFile(file.name)) budgetFiles.openData(file);
-    else void budgetStore.open(file);
+    else await budgetStore.open(file);
   };
 
   /** Shows the plan, with what the file had to say, where it is open already or under the model. */
@@ -1150,6 +1151,7 @@ export default function App() {
       canUndoLinks: Boolean(plan?.onUndo),
       elements: itemElements(),
       hasModels: budgetTools.hasModels(),
+      modelName: firstModelName(),
       colors: budgetTools.colors(),
       comparison: budgetTools.comparison(),
       canPropose: budgetTools.propose() !== null,
@@ -1161,6 +1163,10 @@ export default function App() {
       locale: uiLocale()
     };
   };
+  const firstModelName = (): string => models().find((m) => m.status === 'ready')?.fileName.replace(/\.ifc$/i, '') ?? '';
+  const collectRules: CollectRules = (options) => collectRuleElements({ models: models(), spatialTrees: spatialTrees(), kernel, ...options });
+  const budgetTransport = budgetHostTransport(windowChannel.id);
+  const ruleElements = createRuleElementsHost((msg) => budgetTransport.send(msg), collectRules);
   const actOnBudget = (request: BudgetRequest): void => {
     switch (request.do) {
       case 'open':
@@ -1195,8 +1201,14 @@ export default function App() {
         return budgetFiles.openData(request.file);
       case 'create':
         return budgetFiles.create(request.title);
-      case 'create-from-model':
-        return budgetTools.createFromModel();
+      case 'rule-elements':
+        return void ruleElements.start(request.id, request.includeHiddenModels);
+      case 'stop-rule-elements':
+        return ruleElements.stop(request.id);
+      case 'show-element':
+        return void handleSelectAndFrame(request.ref);
+      case 'isolate-elements':
+        return handleIsolate(request.target);
       case 'dismiss-file-notice':
         return budgetFiles.dismissNotice();
       case 'charset':
@@ -1259,7 +1271,7 @@ export default function App() {
     }
   };
   const budgetHost = createBudgetHost({
-    transport: budgetHostTransport(windowChannel.id),
+    transport: budgetTransport,
     collect: () => untrack(collectBudget),
     act: (request) => untrack(() => actOnBudget(request)),
     draft: () => budgetStore.draft()?.patch ?? null,
@@ -1268,6 +1280,7 @@ export default function App() {
       setBudgetDetached(open);
       if (open) return;
       budgetPopupRef = null;
+      ruleElements.stop();
       // What its comparison had painted goes with it.
       budgetTools.showElements(null);
       budgetTools.setPicking(null);
@@ -2181,12 +2194,15 @@ export default function App() {
     }
   };
 
+  const [incomingIds, setIncomingIds] = createSignal<{ file: File } | null>(null);
+  const [incomingBcf, setIncomingBcf] = createSignal<{ files: readonly File[] } | null>(null);
+
   /**
    * Files dropped on the model or chosen in «Abrir»: each goes where its kind says. `expected` is for the
    * ones that do not say it: what the user asked for reads them, and tells what is wrong.
    */
   const openProjectFiles = async (files: readonly File[], expected: ProjectFileKind | null = null): Promise<void> => {
-    const sorted: Record<ProjectFileKind, File[]> = { model: [], alignment: [], plan: [], budget: [] };
+    const sorted: Record<ProjectFileKind, File[]> = { model: [], alignment: [], plan: [], budget: [], ids: [], bcf: [] };
     const unknown: string[] = [];
     for (const file of files) {
       // A file that cannot be read fails where it is opened, which says so.
@@ -2195,11 +2211,31 @@ export default function App() {
       else unknown.push(file.name);
     }
     if (sorted.alignment.length > 0) await handleOpenLandXmlFiles(sorted.alignment);
-    // There is one plan and one budget. The budget goes last: of the two, it is the one left on screen.
-    if (sorted.plan.length > 0) await openPlanFile(sorted.plan[0]);
-    if (sorted.budget.length > 0) openBudgetFile(sorted.budget[0]);
-    if (unknown.length > 0) workspaceStore.setStatusText(t('viewer.dropUnknown', { names: unknown.join(', ') }));
+    // There is one plan, one budget and one set of requirements. The budget goes after the plan: of the two, it
+    // is the one left on screen. What goes with a budget is a file of its own, and needs it open.
+    const [plan, ...otherPlans] = sorted.plan;
+    const [budget, ...otherBudgets] = sorted.budget.filter((file) => !isExtrasFile(file.name));
+    const [extras, ...otherExtras] = sorted.budget.filter((file) => isExtrasFile(file.name));
+    const [ids, ...otherIds] = sorted.ids;
+    if (plan) await openPlanFile(plan);
+    if (budget) await openBudgetFile(budget);
+    if (extras) await openBudgetFile(extras);
+    if (sorted.bcf.length > 0) {
+      setIncomingBcf({ files: sorted.bcf });
+      workspaceStore.setRightTab('bcf');
+    }
+    // The requirements are for the models that come with them too.
     if (sorted.model.length > 0) await loadIfcFiles(sorted.model);
+    if (ids) {
+      setIncomingIds({ file: ids });
+      workspaceStore.setRightTab('ids');
+    }
+    const leftOut = [...otherPlans, ...otherBudgets, ...otherExtras, ...otherIds].map((file) => file.name);
+    const notes = [
+      ...(unknown.length > 0 ? [t('viewer.dropUnknown', { names: unknown.join(', ') })] : []),
+      ...(leftOut.length > 0 ? [t('viewer.dropLeftOut', { names: leftOut.join(', ') })] : [])
+    ];
+    if (notes.length > 0) workspaceStore.setStatusText(notes.join(' '));
   };
 
   const handleRetryModel = (modelId: ModelId) => {
@@ -2279,7 +2315,7 @@ export default function App() {
           listener(selectionStore.getState().selectedElement);
         }),
       getElementDetails: (ref) => kernel.getElementDetails(ref),
-      selectElement: (ref, zoom) => handleSelectElement(ref, zoom),
+      selectElement: (ref, zoom) => (zoom ? handleSelectAndFrame(ref) : handleSelectElement(ref)),
       applyColorScheme: (scheme) => handleApplyCompareColors(scheme, 'plugin'),
       clearColorScheme: () => handleClearCompareColors(),
       isolate: (target) => handleIsolate(target),
@@ -3117,7 +3153,7 @@ export default function App() {
         onOpenFile={(file) => void loadIfcFile(file)}
         onOpenFiles={(files) => void loadIfcFiles(files)}
         onOpenLandXmlFiles={(files) => void openProjectFiles(files, 'alignment')}
-        onOpenPlanFile={(file) => void openProjectFiles([file], 'plan')}
+        onOpenPanelFiles={(files, kind) => void openProjectFiles(files, kind)}
         isGisExpanded={workspaceState().isGisExpanded}
         onToggleGis={workspaceStore.toggleGis}
         isTerrainOn={workspaceState().terrain}
@@ -3130,7 +3166,7 @@ export default function App() {
         onToggleRightDrawer={() => workspaceStore.toggleRightDrawer()}
         locale={workspaceState().locale}
         onChangeLocale={(loc) => workspaceStore.setLocale(loc)}
-        onOpenBudgetFile={openBudgetFile}
+        onOpenBudgetFile={(file) => void openBudgetFile(file)}
         registerOpeners={(next) => (openers = next)}
         onOpenPlanner={handleOpenGantt}
         onOpenBudget={handleOpenBudget}
@@ -3668,6 +3704,7 @@ export default function App() {
                 selectedRef={selectedRef()}
                 onSelectElement={(ref) => void handleSelectElement(ref, true)}
                 onIsolate={handleIsolate}
+                incoming={incomingIds()}
               />
             </div>
             <div style={{ display: workspaceState().rightTab === 'bcf' ? 'block' : 'none' }}>
@@ -3676,6 +3713,7 @@ export default function App() {
                 onCaptureViewpoint={handleCaptureBcfViewpoint}
                 onApplyViewpoint={handleApplyBcfViewpoint}
                 pendingTopic={pendingBcfTopic()}
+                incoming={incomingBcf()}
               />
             </div>
             <For each={panelPlugins()}>
@@ -3697,16 +3735,14 @@ export default function App() {
 
       <Show when={rulesOpen() && budgetTools.hasModels()}>
         <BudgetRulesDialog
-          models={models().filter((m) => m.status === 'ready')}
-          spatialTrees={spatialTrees()}
-          kernel={kernel}
+          collect={collectRules}
           openBudget={budgetState().read?.budget ?? null}
           openAmounts={budgetState().read?.amounts ?? null}
-          defaultTitle={models().find((m) => m.status === 'ready')?.fileName.replace(/\.ifc$/i, '')}
+          defaultTitle={firstModelName()}
           onSelectAndFrame={(ref) => void handleSelectAndFrame(ref)}
           onIsolate={handleIsolate}
           onSaveFile={async (options) => Boolean(await filePort.saveFile(options))}
-          onOpenBudgetBytes={(bytes, filename) => openBudgetFile(new File([bytes as Uint8Array<ArrayBuffer>], filename, { type: 'application/octet-stream' }))}
+          onOpenBudgetBytes={(bytes, filename) => void openBudgetFile(new File([bytes as Uint8Array<ArrayBuffer>], filename, { type: 'application/octet-stream' }))}
           onEdit={(change) => budgetStore.edit(change)}
           onClose={() => setRulesOpen(false)}
         />

@@ -756,10 +756,9 @@ canvas.bim-viewport:focus-visible {
   align-items: center;
   gap: 6px;
   width: fit-content;
-  max-width: min(280px, 100%);
+  max-width: min(320px, 100%);
   padding: 5px 10px;
   overflow: hidden;
-  white-space: nowrap;
   background: rgba(15, 23, 42, 0.85);
   backdrop-filter: blur(8px);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -770,8 +769,12 @@ canvas.bim-viewport:focus-visible {
 }
 
 .status-pill > span {
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
 }
 
 /* Narrow viewport: the toolbar wraps, so the message goes below it and the view cube. */
@@ -3311,6 +3314,28 @@ canvas.bim-viewport:focus-visible {
   font-size: 13px;
   line-height: 1.5;
   color: var(--text-muted);
+}
+
+.bcf-import-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
+.bcf-import-notice p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.bcf-import-notice div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .viewport-empty-actions {

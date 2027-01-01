@@ -93,8 +93,14 @@ export const es = {
     backendLabel: 'Motor gráfico',
     languageLabel: 'Idioma',
     openLandXmlItem: 'Alineación LandXML…',
-    openPlanItem: 'Planificación de la obra…',
-    openPlanTitle: 'Abrir una planificación de MS Project (.xml), Primavera P6 (.xer), CSV o JSON',
+    openPanel: {
+      plan: 'Planificación de la obra…',
+      planTitle: 'Abrir una planificación de MS Project (.xml), Primavera P6 (.xer), CSV o JSON',
+      ids: 'Requisitos (IDS)…',
+      idsTitle: 'Abrir los requisitos del modelo (IDS) y comprobarlos',
+      bcf: 'Incidencias (BCF)…',
+      bcfTitle: 'Añadir las incidencias de uno o varios archivos BCF'
+    },
     openBc3Item: 'Abrir presupuesto BC3',
     openIfcItem: 'Modelo IFC…',
     openMoreLabel: 'Más formatos para abrir',
@@ -733,6 +739,9 @@ export const es = {
     maxOccursNote: 'Se permitían como máximo {max} elementos aplicables y se encontraron {found}.'
   },
   bcf: {
+    imported: '{names} — nuevas: {added}, actualizadas: {updated}. Las que había siguen aquí.',
+    importUndo: 'Deshacer',
+    importOnly: 'Dejar solo las del archivo',
     notSaved: 'El navegador no ha podido guardar las incidencias: expórtalas a BCF para no perderlas.',
     statusOpen: 'Abierta',
     statusInProgress: 'En curso',
@@ -837,7 +846,7 @@ export const es = {
   viewer: {
     emptyOpenLandXml: 'Abrir LandXML',
     emptyOpenPlan: 'Abrir planificación',
-    emptyText: 'Arrastra aquí tus archivos o elige por dónde empezar: modelo, alineación, planificación o presupuesto.',
+    emptyText: 'Arrastra aquí tus archivos o elige por dónde empezar.',
     emptyTitle: 'Abre un modelo para empezar',
     initWebGpuError: 'Error al inicializar WebGPU',
     fitTitle: 'Encuadrar modelo',
@@ -853,8 +862,9 @@ export const es = {
     storeyFree: 'Planta: libre',
     storeyTitle: 'Recorrer una planta: la cámara queda a la altura de los ojos y el minimapa muestra su corte',
     dropTitle: 'Suelta aquí los archivos',
-    dropSubtitle: 'Modelo IFC, alineación LandXML, planificación o presupuesto BC3. Se leen en tu equipo.',
+    dropSubtitle: 'Modelo, alineación, planificación, presupuesto, requisitos o incidencias. Se leen en tu equipo.',
     dropUnknown: 'No se puede abrir aquí: {names}',
+    dropLeftOut: 'Sin abrir: {names}. Solo cabe uno de cada: planificación, presupuesto y requisitos.',
     initErrorTitle: 'Error de Inicialización Gráfica',
     kernelStopped: 'El kernel se ha detenido.'
   },
@@ -1062,7 +1072,6 @@ export const es = {
   cost: {
     fromModel: 'Crear desde el modelo',
     fromModelNeedsModel: 'Abre antes un modelo IFC',
-    fromModelElsewhere: 'Las reglas se han abierto en la ventana del visor.',
     maximise: 'Maximizar el presupuesto',
     certLines: {
       of: 'Líneas de medición de {code}',
