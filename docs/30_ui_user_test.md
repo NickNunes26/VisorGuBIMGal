@@ -4,6 +4,8 @@ What it answers: **do people look for things where layout D puts them?** It does
 
 Sketch: «D · Para probar» in https://claude.ai/artifact/Xm5SXyBNQRYXJuGHUWkJtj. The page is private: share it first, or use your own computer.
 
+**Before testing:** the sketch still has Incidencias under Modelo 3D. It moves to the right bar first (`29_ui_layouts.md`).
+
 ## Who
 - At least one cost estimator, one planner and one BIM coordinator. Five or six people show more.
 - People who have not seen the sketches.
@@ -33,7 +35,7 @@ Read them as they are: they avoid the words on the buttons, where that is possib
 | 6 | «¿Cuántos metros cúbicos de muro hay?» | Presupuesto 5D | Mediciones del modelo |
 | 7 | «¿Hay tuberías que atraviesan vigas?» | Choques, or Modelo 3D | Choques |
 | 8 | «Te mandan el edificio corregido. ¿Qué ha cambiado?» | Versiones, or Modelo 3D | Versiones |
-| 9 | «¿Qué problemas quedan por resolver en el proyecto?» | Incidencias, or Modelo 3D | Incidencias (BCF) |
+| 9 | «¿Qué problemas quedan por resolver en el proyecto?» | Incidencias, in the right bar | Incidencias (BCF) |
 | 10 | «Saca la planta baja en papel, a escala.» | Planos 2D | Exportar PDF |
 | 11 | «¿El solar se inunda?» | GIS | Capas ▸ Zonas inundables |
 | 12 | «El jefe de obra te manda su calendario en un archivo. Mételo.» | Abrir, or Planificación 4D | Abrir ▸ Planificación, or Plan |
@@ -73,4 +75,4 @@ With so few people these are signs, not statistics.
 | Wrong presses all over the place | The name does not explain itself: change it |
 | One discipline arrives much less than the others | Fix that before building: equal ease is rule R5 |
 
-Watch these: **5 and 6** (Mediciones is now in Presupuesto), **9** (issues from the site and from quality control are listed in Modelo 3D) and **3** (cranes).
+Watch these: **5 and 6** (Mediciones is now in Presupuesto), **9** (issues of every kind are in the right bar) and **3** (cranes).

@@ -50,23 +50,29 @@ GIS · Planos 2D · Modelo 3D · Planificación 4D · Presupuesto 5D, in the top
 |---|---|
 | GIS | 2D map, terrain in 3D, base maps, layers, placing the model |
 | Planos 2D | Plans, sections, cuts by face, alignment drawings; preview, DXF, PDF |
-| Modelo 3D | The model, and under it Choques, Versiones, Requisitos (IDS), Incidencias (BCF) |
+| Modelo 3D | The model, and under it Choques, Versiones, Requisitos (IDS) |
 | Planificación 4D | Gantt, Medios y comprobaciones de obra, Simulación 4D |
 | Presupuesto 5D | Mediciones del modelo, Partidas and the other budget views |
 
-- Always on the left: Archivos (today's Modelos), Árbol, Buscar, Conjuntos. Always on the right: Propiedades, except where the area needs the width.
+- Always on the left: Archivos (today's Modelos), Árbol, Buscar, Conjuntos. Always on the right: Propiedades and Incidencias (BCF), folded where the area needs the width.
 - GIS carries no number. Each name is one plain button: «Planos 2D».
 - What is switched on in one area stays on in the others: terrain, colours, cuts.
-- «Crear incidencia» stays in clashes, site checks and quality control; the list is in Modelo.
+- «Crear incidencia» stays in clashes, site checks and quality control; the list is in the right bar.
 - Clicks: 1 to an area, 2 to another of its tabs. Work to build (judgement): medium.
 
-## IDS and BCF in D (under discussion, 2027-01-01)
-The user: IDS and BCF belong with Modelo 3D, as most issues are clashes; maybe a way to create them from the planner too, or both in the right bar for every area.
+## IDS and BCF in D (decided by the user, 2027-01-01)
+The sketches do not show it yet: they still have Incidencias under Modelo 3D.
 
-Proposed, not confirmed, and not in the sketches yet:
 - **Requisitos (IDS): in Modelo 3D.** It only checks the model.
 - **Incidencias (BCF): in the right bar, beside Propiedades, in every area.** One list for clashes, site checks and quality control. Whoever plans does not leave the plan.
 - «Crear incidencia» stays where the problem is found, and opens that bar with the issue written.
+
+## Next
+1. Sketches and clickable version with Incidencias in the right bar; then the user test.
+2. The top bar with the five areas, and one plan panel: «Obra 4D» goes away.
+3. Modelo 3D with Choques, Versiones and Requisitos under it.
+4. GIS and Planos 2D as areas.
+5. Mediciones inside Presupuesto, and Ajustes.
 
 ## Not decided by the sketches
 - Small windows (800×600), and the separate windows.
